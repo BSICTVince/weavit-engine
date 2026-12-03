@@ -38,11 +38,35 @@ function bootg_smtp_defaults() {
 		'password'     => '',
 		'from_email'   => get_option( 'admin_email' ),
 		'from_name'    => get_bloginfo( 'name' ),
+		// Optional second sender for WordPress system mail (password resets, admin and form notices).
+		// Blank = everything uses From Email. Newsletter mail always uses From Email.
+		'system_from_email' => '',
+		'system_from_name'  => '',
 	);
 }
 
 function bootg_get_smtp_settings() {
 	return wp_parse_args( get_option( BOOTG_SMTP_OPTION, array() ), bootg_smtp_defaults() );
+}
+
+/** Which sender the email being built uses: 'system' (default) or 'primary' (From Email, used for newsletters). */
+function bootg_smtp_sender_kind( $set = null ) {
+	static $kind = 'system';
+	if ( null !== $set ) {
+		$kind = $set;
+	}
+	return $kind;
+}
+
+/** The From address and name for the email being built, plus whether it is the system sender. */
+function bootg_smtp_sender() {
+	$s          = bootg_get_smtp_settings();
+	$use_system = 'system' === bootg_smtp_sender_kind() && is_email( $s['system_from_email'] );
+	return array(
+		'email'     => $use_system ? $s['system_from_email'] : $s['from_email'],
+		'name'      => $use_system && '' !== $s['system_from_name'] ? $s['system_from_name'] : $s['from_name'],
+		'is_system' => $use_system,
+	);
 }
 
 add_action( 'admin_menu', function () {
@@ -70,6 +94,8 @@ function bootg_sanitize_smtp_settings( $input ) {
 		'password'   => '' !== $password ? $password : $existing['password'],
 		'from_email' => sanitize_email( $input['from_email'] ?? '' ) ?: get_option( 'admin_email' ),
 		'from_name'  => sanitize_text_field( $input['from_name'] ?? '' ) ?: get_bloginfo( 'name' ),
+		'system_from_email' => sanitize_email( $input['system_from_email'] ?? '' ),
+		'system_from_name'  => sanitize_text_field( $input['system_from_name'] ?? '' ),
 	);
 }
 
@@ -90,17 +116,24 @@ add_action( 'phpmailer_init', function ( $phpmailer ) {
 	if ( ! $s['encryption'] ) {
 		$phpmailer->SMTPAutoTLS = false;
 	}
-	$phpmailer->setFrom( $s['from_email'], $s['from_name'], false );
+	$sender = bootg_smtp_sender();
+	$phpmailer->setFrom( $sender['email'], $sender['name'], false );
+	// Replies to a system address would go nowhere, so point them at the main From address.
+	if ( $sender['is_system'] && ! $phpmailer->getReplyToAddresses() && is_email( $s['from_email'] ) ) {
+		$phpmailer->addReplyTo( $s['from_email'], $s['from_name'] );
+	}
 } );
 
 add_filter( 'wp_mail_from', function ( $email ) {
-	$s = bootg_get_smtp_settings();
-	return ( ( $s['enabled'] || $s['from_enabled'] ) && $s['from_email'] ) ? $s['from_email'] : $email;
+	$s      = bootg_get_smtp_settings();
+	$sender = bootg_smtp_sender();
+	return ( ( $s['enabled'] || $s['from_enabled'] ) && $sender['email'] ) ? $sender['email'] : $email;
 } );
 
 add_filter( 'wp_mail_from_name', function ( $name ) {
-	$s = bootg_get_smtp_settings();
-	return ( ( $s['enabled'] || $s['from_enabled'] ) && $s['from_name'] ) ? $s['from_name'] : $name;
+	$s      = bootg_get_smtp_settings();
+	$sender = bootg_smtp_sender();
+	return ( ( $s['enabled'] || $s['from_enabled'] ) && $sender['name'] ) ? $sender['name'] : $name;
 } );
 
 /** Send Test Email — to whatever address is entered, not just the current admin's own. */
@@ -258,12 +291,23 @@ function bootg_render_smtp_general_tab() {
 					</td>
 				</tr>
 				<tr>
-					<th><label for="smtp_from_email">From Email</label></th>
+					<th><label for="smtp_from_email">From Email (newsletter)</label></th>
 					<td><input type="email" id="smtp_from_email" name="<?php echo esc_attr( BOOTG_SMTP_OPTION ); ?>[from_email]" value="<?php echo esc_attr( $s['from_email'] ); ?>" class="regular-text"></td>
 				</tr>
 				<tr>
 					<th><label for="smtp_from_name">From Name</label></th>
 					<td><input type="text" id="smtp_from_name" name="<?php echo esc_attr( BOOTG_SMTP_OPTION ); ?>[from_name]" value="<?php echo esc_attr( $s['from_name'] ); ?>" class="regular-text"></td>
+				</tr>
+				<tr>
+					<th><label for="smtp_system_from_email">System From Email (optional)</label></th>
+					<td>
+						<input type="email" id="smtp_system_from_email" name="<?php echo esc_attr( BOOTG_SMTP_OPTION ); ?>[system_from_email]" value="<?php echo esc_attr( $s['system_from_email'] ); ?>" class="regular-text" placeholder="system@<?php echo esc_attr( wp_parse_url( home_url(), PHP_URL_HOST ) ); ?>">
+						<p class="description">Sent from this address: WordPress system emails (password resets, new-user and admin notices), form-entry notices and the contact thank-you. Replies go to the From Email above. Leave blank to send everything from the From Email. Newsletter emails always use the From Email.</p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="smtp_system_from_name">System From Name (optional)</label></th>
+					<td><input type="text" id="smtp_system_from_name" name="<?php echo esc_attr( BOOTG_SMTP_OPTION ); ?>[system_from_name]" value="<?php echo esc_attr( $s['system_from_name'] ); ?>" class="regular-text" placeholder="<?php echo esc_attr( $s['from_name'] ); ?>"></td>
 				</tr>
 				<tr>
 					<th><label for="smtp_from_enabled">Use this From address without SMTP</label></th>

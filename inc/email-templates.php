@@ -213,6 +213,11 @@ function weavit_email_render( $id, $vars = array() ) {
 	);
 }
 
+/** Newsletter templates go out from the main From Email; everything else uses the system sender (see inc/smtp-settings.php). */
+function weavit_email_uses_primary_sender( $id ) {
+	return (bool) apply_filters( 'weavit_email_uses_primary_sender', 0 === strpos( (string) $id, 'newsletter_' ), $id );
+}
+
 /**
  * Sends one template. $args: force (send even if switched off), prefix
  * (prepended to the subject), headers (extra mail headers).
@@ -233,7 +238,13 @@ function weavit_email_send( $id, $to, $vars = array(), $args = array() ) {
 	};
 	add_filter( 'wp_mail_content_type', $set_type );
 	add_action( 'phpmailer_init', $set_alt );
+	if ( function_exists( 'bootg_smtp_sender_kind' ) ) {
+		bootg_smtp_sender_kind( weavit_email_uses_primary_sender( $id ) ? 'primary' : 'system' );
+	}
 	$sent = wp_mail( $to, ( $args['prefix'] ?? '' ) . $m['subject'], $m['html'], $args['headers'] ?? array() );
+	if ( function_exists( 'bootg_smtp_sender_kind' ) ) {
+		bootg_smtp_sender_kind( 'system' );
+	}
 	remove_filter( 'wp_mail_content_type', $set_type );
 	remove_action( 'phpmailer_init', $set_alt );
 
