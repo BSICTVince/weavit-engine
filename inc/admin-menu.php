@@ -131,6 +131,21 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			'default'     => false,
 		),
+		'public-preview' => array(
+			'label'       => 'Draft Preview Links',
+			'description' => 'Temporary links that let anyone read a draft without logging in: they work for 24 hours, are never cached or indexed by Google, and the client task tracker asks for a fresh one on every "Read draft" click. Adds "Share preview (24h)" to drafts in the Posts and Pages lists. Off by default.',
+			'icon'        => 'dashicons-visibility',
+			'togglable'   => true,
+			'default'     => false,
+		),
+		'ai-bridge'      => array(
+			'label'       => 'AI Bridge',
+			'description' => 'Lets AI tools (Claude, ChatGPT, Codex) read and edit this site through a secure connection, using tokens you create and can revoke under Weavit > AI Bridge. Off by default (on if the site already had AI Bridge connections). Turning it off cuts every AI connection at once.',
+			'icon'        => 'dashicons-superhero',
+			'togglable'   => true,
+			// A site that already made AI Bridge tokens or approved apps stays connected through this update.
+			'default'     => (bool) get_option( 'aib_tokens' ) || (bool) get_option( 'aib_oauth_grants' ),
+		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
 			'description' => 'Emails every newsletter subscriber automatically when a new Blog post is published. Off by default — turning this on starts sending real emails to your subscriber list the moment a post goes live, so it needs a conscious opt-in, unlike every other module here.',

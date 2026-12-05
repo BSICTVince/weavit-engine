@@ -18,6 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Weavit > Modules > Draft Preview Links. Off: no links are made, and old links stop working.
+if ( ! bootg_module_enabled( 'public-preview' ) ) {
+	return;
+}
+
 const WEAVIT_PREVIEW_LIFE = DAY_IN_SECONDS;
 
 function weavit_preview_signature( $post_id, $expires ) {

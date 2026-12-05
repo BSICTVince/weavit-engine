@@ -16,6 +16,9 @@ add_action( 'plugins_loaded', function () {
 	if ( defined( 'AIB_VERSION' ) || class_exists( 'AIB_MCP' ) ) {
 		return; // the standalone plugin is running
 	}
+	if ( ! bootg_module_enabled( 'ai-bridge' ) ) {
+		return; // Weavit > Modules > AI Bridge is off: no endpoint, no AI access
+	}
 	define( 'WEAVIT_AIB_BUNDLED', true );
 	require_once WEAVIT_ENGINE_DIR . 'inc/ai-bridge/ai-bridge.php';
 

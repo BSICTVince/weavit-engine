@@ -1,0 +1,68 @@
+# Weavit Engine modules
+
+Every feature is a card under **Weavit > Modules**. A togglable module does nothing (no shortcodes, post types,
+admin screens, routes or front-end output) until it is ticked and **Save Modules** is pressed.
+"Always on" modules are core pieces that can't be switched off safely yet.
+
+Defaults: modules that existed before a site installed an update default to **on**, so an update never switches off
+something a live site uses. Modules that change what the public or outside tools can reach default to **off**.
+
+| Module | Default | What it does |
+|---|---|---|
+| Services, Integrations, Testimonials, Team Members, Guides | on | Post types with archive/single pages |
+| Downloads | on | Upload a file once, get a shortcode and a direct link |
+| Page Designer | on | Native blocks (Section, Hero, Button) and a Component tab |
+| Calculators | on | 16 business and personal calculators |
+| Topics Catalog | on | Shared content-planning library (GitHub-backed) |
+| Forms | always on | Form builder, entries, notifications; read-only entry feed for the task tracker |
+| SMTP | always on | Outgoing mail through your own SMTP provider |
+| SEO Tools | always on | Redirects and .htaccess editing |
+| SEO Meta Fields | on | Per-page meta title/description/keywords |
+| Cache Tools | on | Cache menu and purge page |
+| Image Optimizer | off | Big JPG/PNG served as resized WebP |
+| SEO Suite | off | Titles, share cards, schema, sitemap, 404 monitor, analyser |
+| Newsletter Broadcast | off | Emails subscribers when a blog post is published |
+| **Draft Preview Links** | off | 24-hour public links for drafts (below) |
+| **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
+
+## Draft Preview Links (`inc/public-preview.php`, since 0.1.60)
+
+- Lets someone read a draft without logging in, through a link that works for **24 hours**.
+- Link format: `/?p=<id>&preview=1&_wvp=<expiry>.<signature>`. The signature is an HMAC built from the site's salts,
+  so changing the salts in wp-config.php cancels every link at once.
+- Preview pages are never cached, carry `noindex, nofollow` (header and meta), have comments closed, and are never
+  redirected to the pretty permalink (that would drop the token).
+- A link for a post that has since gone live sends the reader to the real page. Expired or edited links show
+  "This preview link has expired" (HTTP 410).
+- **Task tracker:** `POST /wp-json/weavit/v1/public-preview/<id>`, also on `/wp-json/abb/v1/public-preview/<id>` (the
+  address the tracker uses for every site). Signed-in request (application password); the user must be able to edit
+  the post. Returns `{ link, valid_days: 1 }`, or `{ link, published: true }` once live. The tracker asks for a fresh
+  link on every "Read draft" click.
+- wp-admin: **Share preview (24h)** link on drafts in the Posts and Pages lists.
+- Turning the module off stops new links and makes old links stop working.
+
+## AI Bridge (`inc/ai-bridge/`, loader `inc/ai-bridge-loader.php`, since 0.1.61)
+
+- AI Bridge 0.9.4 built in. AI tools (Claude Code, Claude Desktop, ChatGPT, Codex) connect to
+  `/wp-json/ai-bridge/v1/mcp` with revocable bearer tokens or approved apps (OAuth).
+- Menu: **Weavit > AI Bridge** flyout: Tokens and apps, Pending changes, Context and skills, Troubleshoot.
+- Nothing is reachable until an administrator creates a token or approves an app. Each token has its own permissions.
+  **Read mode** makes every token read-only at once; **Ghost mode** holds every AI change for review first.
+- If the standalone AI Bridge plugin is active, the built-in copy stays off so the two never clash. Both use the same
+  options (`aib_tokens`, `aib_oauth_*`, ...), so switching between them keeps every token and connection.
+- Self-protection: AI tools can't edit the AI Bridge files (`plugins/ai-bridge/`, `plugins/weavit-engine/inc/ai-bridge/`)
+  and can't deactivate AI Bridge or Weavit Engine through AI Bridge.
+- Turning the module off removes the endpoint: every AI connection stops at once. Tokens are kept, so turning it back
+  on restores them.
+- Connecting Claude: Weavit > AI Bridge > Tokens and apps > make a token, then follow the steps shown there
+  (save the token as a user environment variable, `claude mcp add --transport http --scope user wp-<site> ...`,
+  restart the app). Never commit or paste tokens into files.
+- Updating AI Bridge: copy the new release's `ai-bridge.php` and `includes/` into `inc/ai-bridge/`, then re-apply the
+  three Weavit changes (marked in the code): no `Plugin Name:` header in `inc/ai-bridge/ai-bridge.php`, the
+  `$parent = 'weavit'` menu in `class-aib-admin.php`, and the Weavit Engine paths in the two self-protection checks in
+  `class-aib-abilities.php`.
+
+## Releasing
+
+Bump `Version:` and `WEAVIT_ENGINE_VERSION` in `weavit-engine.php`, commit on `main`, then `git tag vX.Y.Z` and push the
+branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag-based).
