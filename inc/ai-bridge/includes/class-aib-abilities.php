@@ -104,6 +104,42 @@ class AIB_Abilities {
 				),
 				'callback'    => array( __CLASS__, 'update_content' ),
 			),
+				'schedule-content' => array(
+					'group'       => 'content',
+					'description' => 'Schedule a post or page to publish at a future date and time (site timezone). Sets status to scheduled; also reschedules an already scheduled item. Use only when the user clearly asks to schedule that item. "date" like 2026-12-15 09:00; it must be in the future.',
+					'schema'      => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'   => $int,
+							'date' => array( 'type' => 'string', 'description' => 'Future date and time in the site timezone, e.g. 2026-12-15 09:00' ),
+						),
+						'required'   => array( 'id', 'date' ),
+					),
+					'callback'    => array( __CLASS__, 'schedule_content' ),
+				),
+				'set-content-date' => array(
+					'group'       => 'content',
+					'description' => 'Change only the planned date and time of a post or page (site timezone) without changing its status. A scheduled item moves to the new date; a draft keeps its status and stores the date. A published item moved to a future date becomes scheduled, so use with care.',
+					'schema'      => array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'   => $int,
+							'date' => array( 'type' => 'string', 'description' => 'Date and time in the site timezone, e.g. 2026-12-15 09:00' ),
+						),
+						'required'   => array( 'id', 'date' ),
+					),
+					'callback'    => array( __CLASS__, 'set_content_date' ),
+				),
+				'publish-content-now' => array(
+					'group'       => 'content',
+					'description' => 'Publish a post or page immediately, dated now. Use only when the user clearly asks to publish that specific item right now.',
+					'schema'      => array(
+						'type'       => 'object',
+						'properties' => array( 'id' => $int ),
+						'required'   => array( 'id' ),
+					),
+					'callback'    => array( __CLASS__, 'publish_content_now' ),
+				),
 			'list-media'     => array(
 				'group'       => 'read',
 				'description' => 'List items in the media library with ID, title, alt text, type, and URL.',
@@ -1358,5 +1394,123 @@ class AIB_Abilities {
 			return $res;
 		}
 		return array( 'id' => $id, 'updated' => array_keys( $update ) );
+	}
+
+	/* ---------- scheduling abilities ---------- */
+
+	/** Parse a site-timezone date string. Returns array( local, gmt, ts ) or WP_Error. */
+	private static function parse_date( $str ) {
+		$str = is_string( $str ) ? trim( $str ) : '';
+		if ( '' === $str ) {
+			return new WP_Error( 'aib_bad_date', 'A date is required, e.g. 2026-12-15 09:00.' );
+		}
+		try {
+			$dt = new DateTimeImmutable( $str, wp_timezone() );
+		} catch ( Exception $e ) {
+			return new WP_Error( 'aib_bad_date', 'Could not read that date. Use a format like 2026-12-15 09:00.' );
+		}
+		return array(
+			'local' => $dt->format( 'Y-m-d H:i:s' ),
+			'gmt'   => $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ),
+			'ts'    => $dt->getTimestamp(),
+		);
+	}
+
+	private static function dated_result( $id ) {
+		$p = get_post( $id );
+		return array(
+			'id'        => $id,
+			'status'    => $p->post_status,
+			'date'      => $p->post_date,
+			'link'      => get_permalink( $id ),
+			'edit_link' => get_edit_post_link( $id, 'raw' ),
+		);
+	}
+
+	public static function schedule_content( $args ) {
+		$id = isset( $args['id'] ) ? (int) $args['id'] : 0;
+		if ( ! $id || ! get_post( $id ) ) {
+			return new WP_Error( 'aib_not_found', 'Post not found.' );
+		}
+		if ( ! current_user_can( 'publish_post', $id ) ) {
+			return new WP_Error( 'aib_forbidden', 'Token owner cannot publish or schedule this post.' );
+		}
+		$d = self::parse_date( isset( $args['date'] ) ? $args['date'] : '' );
+		if ( is_wp_error( $d ) ) {
+			return $d;
+		}
+		if ( $d['ts'] <= time() + 60 ) {
+			return new WP_Error( 'aib_bad_date', 'Scheduling needs a future date. Use publish-content-now to publish immediately.' );
+		}
+		$res = wp_update_post(
+			array(
+				'ID'            => $id,
+				'post_status'   => 'future',
+				'post_date'     => $d['local'],
+				'post_date_gmt' => $d['gmt'],
+				'edit_date'     => true,
+			),
+			true
+		);
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		return self::dated_result( $id );
+	}
+
+	public static function set_content_date( $args ) {
+		$id = isset( $args['id'] ) ? (int) $args['id'] : 0;
+		$p  = $id ? get_post( $id ) : null;
+		if ( ! $p ) {
+			return new WP_Error( 'aib_not_found', 'Post not found.' );
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			return new WP_Error( 'aib_forbidden', 'Token owner cannot edit this post.' );
+		}
+		if ( in_array( $p->post_status, array( 'publish', 'future' ), true ) && ! current_user_can( 'publish_post', $id ) ) {
+			return new WP_Error( 'aib_forbidden', 'Token owner cannot change the date of a published or scheduled post.' );
+		}
+		$d = self::parse_date( isset( $args['date'] ) ? $args['date'] : '' );
+		if ( is_wp_error( $d ) ) {
+			return $d;
+		}
+		$update = array(
+			'ID'            => $id,
+			'post_date'     => $d['local'],
+			'post_date_gmt' => $d['gmt'],
+			'edit_date'     => true,
+		);
+		if ( 'future' === $p->post_status && $d['ts'] <= time() + 60 ) {
+			$update['post_status'] = 'publish'; // moved into the past: it goes live now.
+		}
+		$res = wp_update_post( $update, true );
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		return self::dated_result( $id );
+	}
+
+	public static function publish_content_now( $args ) {
+		$id = isset( $args['id'] ) ? (int) $args['id'] : 0;
+		if ( ! $id || ! get_post( $id ) ) {
+			return new WP_Error( 'aib_not_found', 'Post not found.' );
+		}
+		if ( ! current_user_can( 'publish_post', $id ) ) {
+			return new WP_Error( 'aib_forbidden', 'Token owner cannot publish this post.' );
+		}
+		$res = wp_update_post(
+			array(
+				'ID'            => $id,
+				'post_status'   => 'publish',
+				'post_date'     => current_time( 'mysql' ),
+				'post_date_gmt' => current_time( 'mysql', true ),
+				'edit_date'     => true,
+			),
+			true
+		);
+		if ( is_wp_error( $res ) ) {
+			return $res;
+		}
+		return self::dated_result( $id );
 	}
 }
