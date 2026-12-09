@@ -67,9 +67,6 @@ function weavit_newsletter_send_confirmation( $to, $token ) {
  * ------------------------------------------------------------------- */
 
 add_action( 'bootg_form_entry_saved', function ( $entry_id, $form_id, $data ) {
-	if ( empty( weavit_newsletter_settings()['require_confirmation'] ) ) {
-		return;
-	}
 	if ( (int) $form_id !== (int) bootg_get_system_form_id( weavit_newsletter_form_slug() ) ) {
 		return;
 	}
@@ -81,6 +78,10 @@ add_action( 'bootg_form_entry_saved', function ( $entry_id, $form_id, $data ) {
 		}
 	}
 	if ( ! $email ) {
+		return;
+	}
+	if ( empty( weavit_newsletter_settings()['require_confirmation'] ) ) {
+		do_action( 'weavit_newsletter_confirmed', $entry_id, $email ); // No confirmation step: they are subscribed now.
 		return;
 	}
 
@@ -150,6 +151,7 @@ add_action( 'template_redirect', function () {
 
 			$email = weavit_newsletter_entry_email( $id );
 			if ( $email ) {
+				do_action( 'weavit_newsletter_confirmed', $id, $email ); // Mailchimp and any other connected provider add them here.
 				weavit_email_send( 'newsletter_welcome', $email, array( 'unsubscribe_url' => weavit_newsletter_unsubscribe_url( $id ) ) ); // Off unless switched on in Email Templates.
 			}
 		}
@@ -252,6 +254,8 @@ function weavit_newsletter_render_page() {
 			</table>
 			<?php submit_button( 'Save Settings' ); ?>
 		</form>
+
+		<?php weavit_mailchimp_render_box(); ?>
 
 		<h2 style="margin-top:28px;">Subscribers <span style="font-weight:400;font-size:14px;">— <?php echo (int) $confirmed; ?> confirmed, <?php echo (int) $pending; ?> waiting for confirmation</span></h2>
 		<?php if ( ! $rows ) : ?>
