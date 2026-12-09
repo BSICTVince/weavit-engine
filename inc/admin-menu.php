@@ -378,6 +378,38 @@ add_action( 'wp_ajax_weavit_starter_site_step', function () {
 	wp_send_json_success( $result );
 } );
 
+/**
+ * Only enabled modules show in the Weavit menu. Runs after every module has added its pages, then removes the
+ * pages of modules that are switched off (their URLs stop working too, because the page no longer exists).
+ * Home, Modules, Starter Sites and Site Options always stay.
+ */
+add_action( 'admin_menu', function () {
+	$pages = array(
+		'weavit-cache'                 => 'cache-tools',
+		'weavit-image-optimizer'       => 'image-optimizer',
+		'weavit-emails'                => 'forms',
+		'weavit-newsletter'            => 'forms',
+		'bootg-forms'                  => 'forms',
+		'bootg-form-builder'           => 'forms',
+		'bootg-form-entries'           => 'forms',
+		'bootg-recaptcha-settings'     => 'forms',
+		'bootg-smtp-settings'          => 'smtp',
+		'bootg-seo'                    => 'seo-tools',
+		'bootg-topics-catalog'         => 'topics-catalog',
+		'bootg-topics-catalog-new'     => 'topics-catalog',
+		'bootg-topics-catalog-settings' => 'topics-catalog',
+		'weavit-google-reviews'        => 'google-reviews',
+	);
+	foreach ( $pages as $slug => $module ) {
+		if ( ! bootg_module_enabled( $module ) ) {
+			remove_submenu_page( 'weavit', $slug );
+		}
+	}
+	if ( ! bootg_module_enabled( 'calculators' ) && ! bootg_module_enabled( 'topics-catalog' ) ) {
+		remove_submenu_page( 'weavit', 'weavit-bookkeeping' );
+	}
+}, 9999 );
+
 add_action( 'admin_post_bootg_save_industry', function () {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( 'Not allowed.' );
