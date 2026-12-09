@@ -178,7 +178,7 @@ function bootg_render_form_builder_page() {
 					Email me when this form is submitted
 				</label>
 				<div class="bootg-field-row">
-					<label for="bootg-notify-email">Send to (leave blank to use the site Email in Site Options)</label>
+					<label for="bootg-notify-email">Send to (leave blank to use the site Email in <a href="<?php echo esc_url( admin_url( 'admin.php?page=bootg-site-options' ) ); ?>" target="_blank" rel="noopener">Site Options</a>)</label>
 					<input type="email" id="bootg-notify-email" name="notify_email" value="<?php echo esc_attr( $settings['notify_email'] ); ?>" placeholder="you@business.com.au" class="bootg-input">
 				</div>
 				<div class="bootg-field-row">
