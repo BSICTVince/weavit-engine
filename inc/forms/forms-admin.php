@@ -191,6 +191,8 @@ function bootg_render_form_builder_page() {
 				</div>
 			</div>
 
+			<?php do_action( 'bootg_form_builder_after_settings', $form_id, $settings, $fields ); ?>
+
 			<div class="bootg-builder-footer">
 				<button type="submit" class="bootg-btn bootg-btn-primary bootg-btn-lg">Save Form</button>
 			</div>
@@ -231,7 +233,7 @@ add_action( 'admin_post_bootg_save_form', function () {
 		'notify_email'    => wp_unslash( $_POST['notify_email'] ?? '' ),
 		'success_message' => wp_unslash( $_POST['success_message'] ?? '' ),
 		'submit_label'    => wp_unslash( $_POST['submit_label'] ?? '' ),
-	) );
+	) + ( isset( $_POST['mc_present'] ) ? array( 'mailchimp' => wp_unslash( $_POST ) ) : array() ) );
 
 	wp_safe_redirect( add_query_arg(
 		array( 'page' => 'bootg-form-builder', 'form_id' => $form_id, 'bootg_saved' => 1 ),

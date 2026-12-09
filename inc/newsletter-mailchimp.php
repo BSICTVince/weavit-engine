@@ -31,6 +31,7 @@ function weavit_mailchimp_defaults() {
 		'list_id'    => '',
 		'list_name'  => '',
 		'lists'      => array(), // Cache of the audiences last fetched: array( array( 'id', 'name', 'members' ) ).
+		'merge_tags' => array(), // Cache of the chosen audience's merge fields: array( 'list' => id, 'tags' => array( 'FNAME', ... ) ).
 		'last_error' => '',
 	);
 }
@@ -123,7 +124,36 @@ function weavit_mailchimp_fetch_lists( $key = null, $server = null ) {
 }
 
 /**
+ * The merge field tags (FNAME, LNAME, PHONE...) that exist on the saved audience. Cached per audience; "Refresh
+ * audiences" clears the cache. If Mailchimp can't be asked, only the two every audience starts with are assumed.
+ */
+function weavit_mailchimp_merge_tags() {
+	$s = weavit_mailchimp_settings();
+	if ( ! empty( $s['merge_tags']['list'] ) && $s['merge_tags']['list'] === $s['list_id'] && ! empty( $s['merge_tags']['tags'] ) ) {
+		return $s['merge_tags']['tags'];
+	}
+	$data = weavit_mailchimp_request( 'GET', '/lists/' . rawurlencode( $s['list_id'] ) . '/merge-fields?count=100&fields=merge_fields.tag' );
+	if ( is_wp_error( $data ) ) {
+		return array( 'FNAME', 'LNAME' );
+	}
+	$tags = array();
+	foreach ( (array) ( $data['merge_fields'] ?? array() ) as $f ) {
+		if ( ! empty( $f['tag'] ) ) {
+			$tags[] = strtoupper( sanitize_text_field( $f['tag'] ) );
+		}
+	}
+	if ( $tags ) {
+		weavit_mailchimp_save( array( 'merge_tags' => array( 'list' => $s['list_id'], 'tags' => $tags ) ) );
+	}
+	return $tags ?: array( 'FNAME', 'LNAME' );
+}
+
+/**
  * Adds (or updates) one person in the saved audience.
+ *
+ * Safe to call again for the same person: they are matched by email, never duplicated, and someone who unsubscribed
+ * stays unsubscribed (status_if_new only applies to people who are not in the audience yet). Tags are added on top of
+ * any they already have; none are removed. Merge fields the audience doesn't have are skipped, not sent.
  *
  * @param string $email   Address to add.
  * @param array  $fields  Optional: first_name, last_name, phone.
@@ -149,21 +179,31 @@ function weavit_mailchimp_subscribe( $email, $fields = array(), $tags = array() 
 		'email_address' => $email,
 		'status_if_new' => 'subscribed', // Only called once consent is given (confirmed signup / ticked box).
 	);
+	$merge = array_intersect_key( $merge, array_flip( weavit_mailchimp_merge_tags() ) );
 	if ( $merge ) {
 		$body['merge_fields'] = $merge;
 	}
 	$tags = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) $tags ) ) ) );
-	if ( $tags ) {
-		$body['tags'] = $tags;
-	}
 
-	$result = weavit_mailchimp_request( 'PUT', '/lists/' . rawurlencode( $s['list_id'] ) . '/members/' . md5( strtolower( $email ) ), $body );
+	$member = '/lists/' . rawurlencode( $s['list_id'] ) . '/members/' . md5( strtolower( $email ) );
+	$result = weavit_mailchimp_request( 'PUT', $member, $body );
 	if ( is_wp_error( $result ) ) {
 		weavit_mailchimp_save( array( 'last_error' => gmdate( 'Y-m-d H:i' ) . ' UTC: ' . $result->get_error_message() ) );
 		return $result;
 	}
-	if ( '' !== $s['last_error'] ) {
-		weavit_mailchimp_save( array( 'last_error' => '' ) );
+	$problem = '';
+	if ( $tags ) { // Tags go through their own call, which only adds: a PUT with tags can replace the ones already there.
+		$tagged = array();
+		foreach ( $tags as $t ) {
+			$tagged[] = array( 'name' => $t, 'status' => 'active' );
+		}
+		$res = weavit_mailchimp_request( 'POST', $member . '/tags', array( 'tags' => $tagged ) );
+		if ( is_wp_error( $res ) ) {
+			$problem = gmdate( 'Y-m-d H:i' ) . ' UTC: added, but the tags failed: ' . $res->get_error_message();
+		}
+	}
+	if ( $problem || '' !== $s['last_error'] ) {
+		weavit_mailchimp_save( array( 'last_error' => $problem ) );
 	}
 	return true;
 }
@@ -176,9 +216,207 @@ add_action( 'weavit_newsletter_confirmed', function ( $entry_id, $email ) {
 	if ( ! weavit_mailchimp_ready() || ! apply_filters( 'weavit_mailchimp_add_newsletter_signups', true, $entry_id ) ) {
 		return;
 	}
-	$result = weavit_mailchimp_subscribe( $email, array(), apply_filters( 'weavit_mailchimp_newsletter_tags', array( 'Newsletter' ), $entry_id ) );
+	$form_id = (int) get_post_meta( $entry_id, '_bootg_entry_form_id', true );
+	$data    = (array) get_post_meta( $entry_id, '_bootg_entry_data', true );
+	$tags    = weavit_mailchimp_tags_for_entry( $form_id, $data );
+	if ( null === $tags ) { // Mailchimp is switched off for this form.
+		return;
+	}
+	$result = weavit_mailchimp_subscribe( $email, weavit_mailchimp_fields_from_entry( $form_id, $data ), $tags );
 	update_post_meta( $entry_id, '_weavit_mc_status', is_wp_error( $result ) ? 'failed' : 'added' );
 }, 10, 2 );
+
+/* ---------------------------------------------------------------------
+ * 2b. Per-form Mailchimp settings: tags and rules live in each form (Weavit > Forms > edit), so they can be changed any time
+ * ------------------------------------------------------------------- */
+
+/** True for the system newsletter form (its signups are added after the confirmation click, not on submit). */
+function weavit_mailchimp_is_newsletter_form( $form_id ) {
+	return function_exists( 'weavit_newsletter_form_slug' ) && (int) $form_id === (int) bootg_get_system_form_id( weavit_newsletter_form_slug() );
+}
+
+/** Cleans a Mailchimp settings array (from a form post or saved data). */
+function weavit_mailchimp_clean_form_settings( $in ) {
+	$in    = (array) $in;
+	$out   = array(
+		'enabled'       => ! empty( $in['mc_enabled'] ) || ( isset( $in['enabled'] ) && $in['enabled'] ),
+		'tags'          => '',
+		'consent_field' => sanitize_key( $in['mc_consent_field'] ?? ( $in['consent_field'] ?? '' ) ),
+		'rules'         => array(),
+	);
+	$tags = sanitize_text_field( (string) ( $in['mc_tags'] ?? ( $in['tags'] ?? '' ) ) );
+	$out['tags'] = implode( ', ', array_values( array_unique( array_filter( array_map( 'trim', explode( ',', $tags ) ) ) ) ) );
+	if ( isset( $in['mc_rule_field'] ) && is_array( $in['mc_rule_field'] ) ) {
+		$fields = $in['mc_rule_field']; $values = (array) ( $in['mc_rule_value'] ?? array() ); $rtags = (array) ( $in['mc_rule_tag'] ?? array() );
+		foreach ( $fields as $i => $f ) {
+			$out['rules'][] = array( 'field' => sanitize_key( $f ), 'value' => sanitize_text_field( $values[ $i ] ?? '' ), 'tag' => sanitize_text_field( $rtags[ $i ] ?? '' ) );
+		}
+	} elseif ( ! empty( $in['rules'] ) && is_array( $in['rules'] ) ) {
+		foreach ( $in['rules'] as $r ) {
+			$out['rules'][] = array( 'field' => sanitize_key( $r['field'] ?? '' ), 'value' => sanitize_text_field( $r['value'] ?? '' ), 'tag' => sanitize_text_field( $r['tag'] ?? '' ) );
+		}
+	}
+	// A rule needs a field, and either a value + tag, or a blank value (meaning: use the answer itself as the tag).
+	$out['rules'] = array_values( array_filter( $out['rules'], function ( $r ) {
+		return '' !== $r['field'] && ( '' === $r['value'] || '' !== $r['tag'] );
+	} ) );
+	return $out;
+}
+
+/** The Mailchimp settings for a form. The newsletter form defaults to on, with the tag "subscribe", until someone changes it. */
+function weavit_mailchimp_form_config( $form_id ) {
+	$saved = get_post_meta( $form_id, '_bootg_form_settings', true );
+	if ( is_array( $saved ) && isset( $saved['mailchimp'] ) ) {
+		return wp_parse_args( (array) $saved['mailchimp'], array( 'enabled' => false, 'tags' => '', 'consent_field' => '', 'rules' => array() ) );
+	}
+	$is_nl = weavit_mailchimp_is_newsletter_form( $form_id );
+	return array( 'enabled' => $is_nl, 'tags' => $is_nl ? 'subscribe' : '', 'consent_field' => '', 'rules' => array() );
+}
+
+function weavit_mailchimp_row_value( $data, $label ) {
+	foreach ( (array) $data as $row ) {
+		if ( isset( $row['label'] ) && (string) $row['label'] === (string) $label ) {
+			return trim( (string) ( $row['value'] ?? '' ) );
+		}
+	}
+	return '';
+}
+
+/** The label of a field in the form's current layout, from its id (so renaming a label never breaks a rule). */
+function weavit_mailchimp_label_for( $form_id, $field_id ) {
+	foreach ( bootg_get_form_schema( $form_id ) as $f ) {
+		if ( $f['field_id'] === $field_id ) {
+			return $f['label'];
+		}
+	}
+	return '';
+}
+
+/**
+ * The tags to apply for one submission, or null when this person should not be added (Mailchimp off for the form,
+ * or the consent tick wasn't ticked).
+ */
+function weavit_mailchimp_tags_for_entry( $form_id, $data ) {
+	$cfg = weavit_mailchimp_form_config( $form_id );
+	if ( empty( $cfg['enabled'] ) ) {
+		return null;
+	}
+	if ( '' !== $cfg['consent_field'] ) {
+		$v = strtolower( weavit_mailchimp_row_value( $data, weavit_mailchimp_label_for( $form_id, $cfg['consent_field'] ) ) );
+		if ( '' === $v || in_array( $v, array( '0', 'no', 'false' ), true ) ) {
+			return null;
+		}
+	}
+	$tags = array_filter( array_map( 'trim', explode( ',', (string) $cfg['tags'] ) ) );
+	foreach ( (array) $cfg['rules'] as $r ) {
+		$answer = weavit_mailchimp_row_value( $data, weavit_mailchimp_label_for( $form_id, $r['field'] ) );
+		if ( '' === $answer ) {
+			continue;
+		}
+		if ( '' === $r['value'] ) { // Blank "when" = every answer becomes a tag (e.g. each ticked box).
+			foreach ( explode( ',', $answer ) as $a ) {
+				$tags[] = trim( $a );
+			}
+		} elseif ( false !== stripos( $answer, $r['value'] ) && '' !== $r['tag'] ) {
+			$tags[] = $r['tag'];
+		}
+	}
+	return array_values( array_unique( array_filter( $tags ) ) );
+}
+
+/** FNAME / LNAME / PHONE guessed from the entry's fields (by label, and the phone field type). */
+function weavit_mailchimp_fields_from_entry( $form_id, $data ) {
+	$out = array();
+	foreach ( bootg_get_form_schema( $form_id ) as $f ) {
+		$v = weavit_mailchimp_row_value( $data, $f['label'] );
+		if ( '' === $v ) {
+			continue;
+		}
+		if ( preg_match( '/^(first )?name$|first name/i', $f['label'] ) && empty( $out['first_name'] ) ) { $out['first_name'] = $v; }
+		elseif ( preg_match( '/last name|surname/i', $f['label'] ) ) { $out['last_name'] = $v; }
+		elseif ( 'tel' === $f['type'] && empty( $out['phone'] ) ) { $out['phone'] = $v; }
+	}
+	return $out;
+}
+
+/** Any other form with Mailchimp switched on adds the person as soon as it is submitted (the newsletter waits for its confirmation click). */
+add_action( 'bootg_form_entry_saved', function ( $entry_id, $form_id, $data ) {
+	if ( weavit_mailchimp_is_newsletter_form( $form_id ) || ! weavit_mailchimp_ready() ) {
+		return;
+	}
+	$tags = weavit_mailchimp_tags_for_entry( $form_id, $data );
+	if ( null === $tags ) {
+		return;
+	}
+	$email = '';
+	foreach ( (array) $data as $row ) {
+		if ( isset( $row['value'] ) && is_email( $row['value'] ) ) { $email = $row['value']; break; }
+	}
+	if ( ! $email ) {
+		return;
+	}
+	$result = weavit_mailchimp_subscribe( $email, weavit_mailchimp_fields_from_entry( $form_id, $data ), $tags );
+	update_post_meta( $entry_id, '_weavit_mc_status', is_wp_error( $result ) ? 'failed' : 'added' );
+}, 20, 3 );
+
+/** The "Mailchimp" section on the form builder page. */
+add_action( 'bootg_form_builder_after_settings', function ( $form_id, $settings, $fields ) {
+	$cfg = $form_id ? weavit_mailchimp_form_config( $form_id ) : array( 'enabled' => false, 'tags' => '', 'consent_field' => '', 'rules' => array() );
+	$nl  = $form_id && weavit_mailchimp_is_newsletter_form( $form_id );
+	$opts = '';
+	$field_opts = function ( $selected ) use ( $fields ) {
+		$h = '<option value="">Choose a field&hellip;</option>';
+		foreach ( (array) $fields as $f ) {
+			$h .= '<option value="' . esc_attr( $f['field_id'] ) . '"' . selected( $selected, $f['field_id'], false ) . '>' . esc_html( $f['label'] ) . '</option>';
+		}
+		return $h;
+	};
+	?>
+	<div class="bootg-builder-settings" id="weavit-mc-section">
+		<h3>Mailchimp</h3>
+		<input type="hidden" name="mc_present" value="1">
+		<?php if ( ! weavit_mailchimp_ready() ) : ?>
+			<p class="bootg-hint">Mailchimp isn't connected yet. Connect it on <a href="<?php echo esc_url( admin_url( 'admin.php?page=weavit-newsletter' ) ); ?>">Weavit &rarr; Newsletter</a>. These settings are saved now and start working once it is.</p>
+		<?php endif; ?>
+		<label class="bootg-toggle-row">
+			<span class="bootg-toggle"><input type="checkbox" name="mc_enabled" value="1" <?php checked( ! empty( $cfg['enabled'] ) ); ?>><span class="bootg-toggle-slider"></span></span>
+			Add people who submit this form to Mailchimp
+		</label>
+		<?php if ( $nl ) : ?><p class="bootg-hint">For the newsletter, people are added after they click the link in the confirmation email.</p><?php endif; ?>
+		<div class="bootg-field-row">
+			<label for="mc_tags">Tags for everyone added (separate with commas)</label>
+			<input type="text" id="mc_tags" name="mc_tags" class="bootg-input" value="<?php echo esc_attr( $cfg['tags'] ); ?>" placeholder="subscribe">
+		</div>
+		<div class="bootg-field-row">
+			<label for="mc_consent_field">Only add people who tick this box (leave on "Everyone" to add all)</label>
+			<select id="mc_consent_field" name="mc_consent_field" class="bootg-input">
+				<option value="">Everyone who submits</option>
+				<?php foreach ( (array) $fields as $f ) : if ( 'checkbox' !== $f['type'] ) { continue; } ?>
+					<option value="<?php echo esc_attr( $f['field_id'] ); ?>" <?php selected( $cfg['consent_field'], $f['field_id'] ); ?>><?php echo esc_html( $f['label'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</div>
+		<div class="bootg-field-row">
+			<label>Extra tags from the answers</label>
+			<p class="bootg-hint" style="margin:0 0 6px;">Leave "When the answer contains" blank to use each answer as a tag (a ticked box named Payroll becomes the tag Payroll). Or type the words to look for, and the tag to add. You can rename any tag here whenever you like; it applies to new submissions. After adding fields above, save the form once so they appear in these lists.</p>
+			<table class="widefat" id="mc-rules" style="max-width:760px;"><thead><tr><th>Field</th><th>When the answer contains</th><th>Tag</th><th></th></tr></thead><tbody>
+				<?php foreach ( (array) $cfg['rules'] as $r ) : ?>
+					<tr><td><select name="mc_rule_field[]"><?php echo $field_opts( $r['field'] ); // phpcs:ignore ?></select></td><td><input type="text" name="mc_rule_value[]" value="<?php echo esc_attr( $r['value'] ); ?>" placeholder="(blank: use the answer)"></td><td><input type="text" name="mc_rule_tag[]" value="<?php echo esc_attr( $r['tag'] ); ?>"></td><td><button type="button" class="button mc-rule-del">Remove</button></td></tr>
+				<?php endforeach; ?>
+			</tbody></table>
+			<p><button type="button" class="button" id="mc-rule-add">Add a tag rule</button></p>
+			<template id="mc-rule-tpl"><tr><td><select name="mc_rule_field[]"><?php echo $field_opts( '' ); // phpcs:ignore ?></select></td><td><input type="text" name="mc_rule_value[]" placeholder="(blank: use the answer)"></td><td><input type="text" name="mc_rule_tag[]"></td><td><button type="button" class="button mc-rule-del">Remove</button></td></tr></template>
+		</div>
+		<script>
+		(function () {
+			var body = document.querySelector('#mc-rules tbody'), tpl = document.getElementById('mc-rule-tpl');
+			document.getElementById('mc-rule-add').addEventListener('click', function () { body.appendChild(tpl.content.cloneNode(true)); });
+			body.addEventListener('click', function (e) { if (e.target.classList.contains('mc-rule-del')) { e.target.closest('tr').remove(); } });
+		})();
+		</script>
+	</div>
+	<?php
+}, 10, 3 );
 
 /* ---------------------------------------------------------------------
  * 3. Admin actions: connect, choose audience, refresh, disconnect
@@ -231,7 +469,7 @@ add_action( 'admin_post_weavit_mailchimp_select', function () {
 	$s  = weavit_mailchimp_settings();
 	foreach ( $s['lists'] as $l ) {
 		if ( $l['id'] === $id ) {
-			weavit_mailchimp_save( array( 'list_id' => $l['id'], 'list_name' => $l['name'] ) );
+			weavit_mailchimp_save( array( 'list_id' => $l['id'], 'list_name' => $l['name'], 'merge_tags' => array() ) );
 			wp_safe_redirect( weavit_mailchimp_back( 'selected' ) );
 			exit;
 		}
@@ -250,7 +488,7 @@ add_action( 'admin_post_weavit_mailchimp_refresh', function () {
 	}
 	$s   = weavit_mailchimp_settings();
 	$ids = wp_list_pluck( $lists, 'id' );
-	$chg = array( 'lists' => $lists );
+	$chg = array( 'lists' => $lists, 'merge_tags' => array() );
 	if ( $s['list_id'] && ! in_array( $s['list_id'], $ids, true ) ) { // The chosen audience no longer exists.
 		$chg['list_id']   = '';
 		$chg['list_name'] = '';
@@ -334,6 +572,7 @@ function weavit_mailchimp_render_box() {
 				</select>
 				<?php submit_button( 'Save audience', 'primary', 'submit', false ); ?>
 			</form>
+			<p class="description" style="margin:0 0 12px;">Tags are set on each form: open <a href="<?php echo esc_url( admin_url( 'admin.php?page=bootg-forms' ) ); ?>">Weavit &rarr; Forms</a>, edit a form and use its Mailchimp section.</p>
 			<div style="display:flex;gap:10px;flex-wrap:wrap;">
 				<form action="<?php echo $post; // phpcs:ignore ?>" method="post">
 					<?php wp_nonce_field( 'weavit_mailchimp_refresh' ); ?>

@@ -119,6 +119,15 @@ function bootg_save_form_settings( $form_id, $settings ) {
 		'success_message' => sanitize_text_field( $settings['success_message'] ?? '' ) ?: 'Thanks — your submission has been received.',
 		'submit_label'    => sanitize_text_field( $settings['submit_label'] ?? '' ) ?: 'Submit',
 	);
+	// Mailchimp options (tags, rules) live in the same settings array. Callers that don't send them keep what is saved.
+	if ( isset( $settings['mailchimp'] ) && function_exists( 'weavit_mailchimp_clean_form_settings' ) ) {
+		$clean['mailchimp'] = weavit_mailchimp_clean_form_settings( $settings['mailchimp'] );
+	} else {
+		$previous = get_post_meta( $form_id, '_bootg_form_settings', true );
+		if ( is_array( $previous ) && isset( $previous['mailchimp'] ) ) {
+			$clean['mailchimp'] = $previous['mailchimp'];
+		}
+	}
 	update_post_meta( $form_id, '_bootg_form_settings', $clean );
 	return $clean;
 }
