@@ -26,6 +26,16 @@ add_action( 'init', function () {
 	// is enough. (No GitHub Release object or manually-uploaded zip needed --
 	// that's a separate, stricter mode this plugin doesn't use.)
 	$update_checker->setBranch( 'main' );
+
+	// The repo is private, so GitHub needs a read-only token to answer update
+	// checks and serve the zip. Define it in wp-config.php (never in the repo):
+	//   define( 'WEAVIT_GITHUB_TOKEN', 'github_pat_...' );
+	// Use a fine-grained token limited to this one repo with read-only
+	// "Contents" access. Without the constant the check still runs anonymously
+	// (fine while the repo is public, finds nothing once it is private).
+	if ( defined( 'WEAVIT_GITHUB_TOKEN' ) && WEAVIT_GITHUB_TOKEN ) {
+		$update_checker->setAuthentication( WEAVIT_GITHUB_TOKEN );
+	}
 } );
 
 /**

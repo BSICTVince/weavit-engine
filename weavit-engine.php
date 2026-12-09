@@ -3,7 +3,7 @@
  * Plugin Name: Weavit Engine
  * Plugin URI: https://vinceorodazo.com
  * Description: Core reusable engine — custom post types, meta boxes, SEO fields, native SMTP, Site Options, and a custom Forms engine (builder, entries, notifications) — that Weavit-built themes are built on top of. No page builder, no ACF.
- * Version: 0.1.63
+ * Version: 0.1.65
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Author: Weavit | Vince O. Dazo
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEAVIT_ENGINE_VERSION', '0.1.63' );
+define( 'WEAVIT_ENGINE_VERSION', '0.1.65' );
 define( 'WEAVIT_ENGINE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEAVIT_ENGINE_URI', plugin_dir_url( __FILE__ ) );
 
@@ -32,7 +32,7 @@ require_once WEAVIT_ENGINE_DIR . 'inc/downloads.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/topics-catalog.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/menu-groups.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-meta.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/smtp-settings.php';
+if ( bootg_module_enabled( 'smtp' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/smtp-settings.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-broadcast.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/email-templates.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-confirm.php';
@@ -40,24 +40,26 @@ require_once WEAVIT_ENGINE_DIR . 'inc/image-optimizer.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/cache-tools.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/site-options.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/importer.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-cpt.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-render.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-submit.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-admin.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-rest.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/module-stubs.php';
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-cpt.php'; }
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-render.php'; }
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-submit.php'; }
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-admin.php'; }
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-rest.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/public-preview.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/ai-bridge-loader.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/recaptcha.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/seo-tools.php';
+if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/recaptcha.php'; }
+require_once WEAVIT_ENGINE_DIR . 'inc/google-reviews.php';
+if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/seo-tools.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-suite.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-schema.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-llms.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-indexnow.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-404.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-analyser.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/redirects.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/redirects-admin.php';
-require_once WEAVIT_ENGINE_DIR . 'inc/htaccess-editor.php';
+if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/redirects.php'; }
+if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/redirects-admin.php'; }
+if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/htaccess-editor.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/admin-notice-card.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/updates.php';
 

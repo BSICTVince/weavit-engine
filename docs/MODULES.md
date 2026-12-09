@@ -2,7 +2,7 @@
 
 Every feature is a card under **Weavit > Modules**. A togglable module does nothing (no shortcodes, post types,
 admin screens, routes or front-end output) until it is ticked and **Save Modules** is pressed.
-"Always on" modules are core pieces that can't be switched off safely yet.
+Forms, SMTP and SEO Tools can now be switched off too. A theme that calls a form function while Forms is off gets empty output, not an error (`inc/module-stubs.php`).
 
 Defaults: modules that existed before a site installed an update default to **on**, so an update never switches off
 something a live site uses. Modules that change what the public or outside tools can reach default to **off**.
@@ -14,14 +14,15 @@ something a live site uses. Modules that change what the public or outside tools
 | Page Designer | on | Native blocks (Section, Hero, Button) and a Component tab |
 | Calculators | on | 16 business and personal calculators |
 | Topics Catalog | on | Shared content-planning library (GitHub-backed) |
-| Forms | always on | Form builder, entries, notifications; read-only entry feed for the task tracker |
-| SMTP | always on | Outgoing mail through your own SMTP provider |
-| SEO Tools | always on | Redirects and .htaccess editing |
+| Forms | on (can be turned off) | Form builder, entries, notifications; read-only entry feed for the task tracker |
+| SMTP | on (can be turned off) | Outgoing mail through your own SMTP provider |
+| SEO Tools | on (can be turned off) | Redirects and .htaccess editing |
 | SEO Meta Fields | on | Per-page meta title/description/keywords |
 | Cache Tools | on | Cache menu and purge page |
 | Image Optimizer | off | Big JPG/PNG served as resized WebP |
 | SEO Suite | off | Titles, share cards, schema, sitemap, 404 monitor, analyser |
 | Newsletter Broadcast | off | Emails subscribers when a blog post is published |
+| **Google Reviews** | off | Google rating, review count and up to 5 reviews live from the Places API; `[weavit_google_reviews]` and `weavit_google_reviews()` (below) |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 
@@ -62,7 +63,19 @@ something a live site uses. Modules that change what the public or outside tools
   `$parent = 'weavit'` menu in `class-aib-admin.php`, and the Weavit Engine paths in the two self-protection checks in
   `class-aib-abilities.php`.
 
+## Google Reviews (`inc/google-reviews.php`, since 0.1.63)
+
+- Weavit > Google Reviews: Place ID, Google API key (Places API (New) enabled, key restricted to the server IP), refresh hours, minimum stars. Saving also tests the connection.
+- Google returns at most 5 reviews and asks that review text is not stored. It is held in a transient for the refresh time (1 to 24 hours, default 6), never saved in the database. A failed call is remembered for 10 minutes.
+- Theme use: `weavit_google_reviews()` returns `name, rating, count, maps_url, write_url, reviews[]` or `false`. `weavit_google_reviews_list($limit, $min_rating)` returns filtered cards. Render nothing when it returns false.
+- Every card must show the author name and link back to Google.
+- Need all reviews, not 5? That needs the Business Profile API (access approval from Google); not built.
+
+Starter sites: Bookkeeping On The Go (`bootg`) and About Business Bookkeeping (`abb`) share this one plugin. Each is a catalog entry in `weavit_starter_site_catalog()` (admin-menu.php) plus a theme that adds its steps through `weavit_starter_sites`.
+
 ## Releasing
+
+**SOP: test locally before anything goes to GitHub.** Lint the PHP, install the change into a local site (Docker test site or WordPress Studio), load the front end and wp-admin with WP_DEBUG on, check for PHP errors, and switch any module you changed off and on. Only then commit, tag and push, and only when told to.
 
 Bump `Version:` and `WEAVIT_ENGINE_VERSION` in `weavit-engine.php`, commit on `main`, then `git tag vX.Y.Z` and push the
 branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag-based).

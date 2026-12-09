@@ -89,21 +89,21 @@ function bootg_module_registry() {
 		),
 		'forms'          => array(
 			'label'       => 'Forms',
-			'description' => 'Form builder, entries, and notifications.',
+			'description' => 'Form builder, entries, notifications and reCAPTCHA. On by default. Turning it off hides Forms and stops form submissions; themes that call the form functions get empty output instead of an error.',
 			'icon'        => 'dashicons-feedback',
-			'togglable'   => false,
+			'togglable'   => true,
 		),
 		'smtp'           => array(
 			'label'       => 'SMTP',
 			'description' => 'Reliable outgoing mail via your own SMTP provider.',
 			'icon'        => 'dashicons-email',
-			'togglable'   => false,
+			'togglable'   => true,
 		),
 		'seo-tools'      => array(
 			'label'       => 'SEO Tools',
 			'description' => 'Redirects and .htaccess editing.',
 			'icon'        => 'dashicons-chart-line',
-			'togglable'   => false,
+			'togglable'   => true,
 		),
 		'seo-meta'       => array(
 			'label'       => 'SEO Meta Fields',
@@ -145,6 +145,13 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			// A site that already made AI Bridge tokens or approved apps stays connected through this update.
 			'default'     => (bool) get_option( 'aib_tokens' ) || (bool) get_option( 'aib_oauth_grants' ),
+		),
+		'google-reviews' => array(
+			'label'       => 'Google Reviews',
+			'description' => 'Shows your Google rating, review count and up to 5 reviews live from Google (Places API), with a shortcode and a function for themes. Replaces Trustindex style plugins. Needs a Place ID and a Google API key. Off by default.',
+			'icon'        => 'dashicons-star-filled',
+			'togglable'   => true,
+			'default'     => false,
 		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
@@ -255,6 +262,17 @@ function weavit_starter_site_catalog() {
 			'theme'       => array(
 				'slug' => 'bookkeeping-on-the-go',
 				'repo' => 'BSICTVince/bookkeeping-on-the-go',
+			),
+			'steps'       => array(),
+		),
+		'abb'   => array(
+			'id'          => 'abb',
+			'title'       => 'About Business Bookkeeping',
+			'description' => 'The ABB rebrand: homepage with the GSAP scroll story, services, Clarity Check, accountants, client stories, contact, content hub, blog and guides.',
+			'preview_url' => home_url( '/' ),
+			'theme'       => array(
+				'slug' => 'abb-rebrand',
+				'repo' => 'BSICTVince/abb-rebrand',
 			),
 			'steps'       => array(),
 		),
