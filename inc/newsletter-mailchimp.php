@@ -99,7 +99,7 @@ function weavit_mailchimp_request( $method, $path, $body = null, $key = null, $s
 	}
 	if ( $code < 200 || $code >= 300 ) {
 		$detail = isset( $data['detail'] ) ? wp_strip_all_tags( (string) $data['detail'] ) : 'Mailchimp returned an error (' . $code . ').';
-		return new WP_Error( 'weavit_mc_api', $detail );
+		return new WP_Error( 'weavit_mc_api', $detail, array( 'status' => $code ) );
 	}
 	return $data;
 }
@@ -149,6 +149,41 @@ function weavit_mailchimp_merge_tags() {
 }
 
 /**
+ * Asks Mailchimp directly about one address in the saved audience.
+ * Returns 'subscribed', 'unsubscribed', 'pending', 'cleaned', 'archived' (removed), 'not_found', or a WP_Error if
+ * Mailchimp couldn't be asked.
+ */
+function weavit_mailchimp_member_status( $email ) {
+	if ( ! weavit_mailchimp_ready() ) {
+		return new WP_Error( 'weavit_mc_not_ready', 'Mailchimp isn\'t connected yet.' );
+	}
+	$s    = weavit_mailchimp_settings();
+	$data = weavit_mailchimp_request( 'GET', '/lists/' . rawurlencode( $s['list_id'] ) . '/members/' . md5( strtolower( trim( $email ) ) ) . '?fields=status' );
+	if ( is_wp_error( $data ) ) {
+		$err = $data->get_error_data();
+		return ( is_array( $err ) && 404 === (int) ( $err['status'] ?? 0 ) ) ? 'not_found' : $data;
+	}
+	return isset( $data['status'] ) ? sanitize_key( $data['status'] ) : 'unknown';
+}
+
+/**
+ * Removes one address from the saved audience. Mailchimp archives them (they stay in Mailchimp's records, no longer
+ * receive email, and can be added again later). Returns true or a WP_Error.
+ */
+function weavit_mailchimp_remove( $email ) {
+	if ( ! weavit_mailchimp_ready() ) {
+		return new WP_Error( 'weavit_mc_not_ready', 'Mailchimp isn\'t connected yet.' );
+	}
+	$s   = weavit_mailchimp_settings();
+	$res = weavit_mailchimp_request( 'DELETE', '/lists/' . rawurlencode( $s['list_id'] ) . '/members/' . md5( strtolower( trim( $email ) ) ) );
+	if ( is_wp_error( $res ) ) {
+		$err = $res->get_error_data();
+		return ( is_array( $err ) && 404 === (int) ( $err['status'] ?? 0 ) ) ? true : $res; // Already not there.
+	}
+	return true;
+}
+
+/**
  * Adds (or updates) one person in the saved audience.
  *
  * Safe to call again for the same person: they are matched by email, never duplicated, and someone who unsubscribed
@@ -186,6 +221,13 @@ function weavit_mailchimp_subscribe( $email, $fields = array(), $tags = array() 
 	$tags = array_values( array_unique( array_filter( array_map( 'sanitize_text_field', (array) $tags ) ) ) );
 
 	$member = '/lists/' . rawurlencode( $s['list_id'] ) . '/members/' . md5( strtolower( $email ) );
+	$status = weavit_mailchimp_member_status( $email );
+	if ( in_array( $status, array( 'unsubscribed', 'cleaned' ), true ) ) { // They opted out (or the address bounced): never add them back.
+		return new WP_Error( 'weavit_mc_unsubscribed', 'That address is marked ' . $status . ' in Mailchimp, so it was not added again.' );
+	}
+	if ( 'archived' === $status ) { // Removed earlier: bring them back.
+		$body['status'] = 'subscribed';
+	}
 	$result = weavit_mailchimp_request( 'PUT', $member, $body );
 	if ( is_wp_error( $result ) ) {
 		weavit_mailchimp_save( array( 'last_error' => gmdate( 'Y-m-d H:i' ) . ' UTC: ' . $result->get_error_message() ) );
