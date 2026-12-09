@@ -17,12 +17,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+// Defined before the module check: PHP still declares the functions below when the module is off, so a theme that
+// calls them must not hit an undefined constant.
+const WEAVIT_GREVIEWS_OPTION = 'weavit_google_reviews_settings';
+const WEAVIT_GREVIEWS_CACHE  = 'weavit_google_reviews_cache';
+
 if ( ! bootg_module_enabled( 'google-reviews' ) ) {
 	return;
 }
-
-const WEAVIT_GREVIEWS_OPTION = 'weavit_google_reviews_settings';
-const WEAVIT_GREVIEWS_CACHE  = 'weavit_google_reviews_cache';
 
 function weavit_greviews_settings() {
 	return wp_parse_args( get_option( WEAVIT_GREVIEWS_OPTION, array() ), array(
@@ -34,6 +36,9 @@ function weavit_greviews_settings() {
 }
 
 function weavit_greviews_ready() {
+	if ( ! bootg_module_enabled( 'google-reviews' ) ) {
+		return false; // module off: nothing is fetched or shown
+	}
 	$s = weavit_greviews_settings();
 	return $s['place_id'] && $s['api_key'];
 }
