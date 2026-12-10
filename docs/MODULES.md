@@ -23,6 +23,7 @@ something a live site uses. Modules that change what the public or outside tools
 | SEO Suite | off | Titles, share cards, schema, sitemap, 404 monitor, analyser |
 | Newsletter Broadcast | off | Emails subscribers when a blog post is published |
 | **Google Reviews** | off | Google rating, review count and up to 5 reviews live from the Places API; `[weavit_google_reviews]` and `weavit_google_reviews()` (below) |
+| **Analytics** | off | Google Tag Manager container (Weavit > Analytics), `weavitTrack()` helper, and a `form_submit_success` event (form_id, form_name) after every successful form. Skips local/staging sites and signed-in editors |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 

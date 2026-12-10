@@ -3,7 +3,7 @@
  * Plugin Name: Weavit Engine
  * Plugin URI: https://vinceorodazo.com
  * Description: Core reusable engine — custom post types, meta boxes, SEO fields, native SMTP, Site Options, and a custom Forms engine (builder, entries, notifications) — that Weavit-built themes are built on top of. No page builder, no ACF.
- * Version: 0.1.67
+ * Version: 0.1.68
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Author: Weavit | Vince O. Dazo
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEAVIT_ENGINE_VERSION', '0.1.67' );
+define( 'WEAVIT_ENGINE_VERSION', '0.1.68' );
 define( 'WEAVIT_ENGINE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEAVIT_ENGINE_URI', plugin_dir_url( __FILE__ ) );
 
@@ -50,6 +50,7 @@ require_once WEAVIT_ENGINE_DIR . 'inc/public-preview.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/ai-bridge-loader.php';
 if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/recaptcha.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/google-reviews.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/analytics.php';
 if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/seo-tools.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-suite.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-schema.php';

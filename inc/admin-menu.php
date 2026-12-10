@@ -153,6 +153,13 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			'default'     => false,
 		),
+		'analytics'      => array(
+			'label'       => 'Analytics',
+			'description' => 'Adds your Google Tag Manager container to the public site (Weavit > Analytics) and sends form success events to it, so Google Analytics can count leads. Not printed for signed-in editors or on local and staging sites. Off by default.',
+			'icon'        => 'dashicons-chart-area',
+			'togglable'   => true,
+			'default'     => false,
+		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
 			'description' => 'Emails every newsletter subscriber automatically when a new Blog post is published. Off by default — turning this on starts sending real emails to your subscriber list the moment a post goes live, so it needs a conscious opt-in, unlike every other module here.',
