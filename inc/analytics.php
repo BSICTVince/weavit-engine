@@ -94,6 +94,19 @@ add_action( 'weavit_form_success_rendered', function ( $form_id, $form_title ) {
 	<?php
 }, 10, 2 );
 
+/**
+ * Pushes one form_start event the first time a visitor focuses a field in a Weavit form on the page.
+ * Forms carry data-form-id and data-form-name (see forms-render.php), so every form, present or future, is covered.
+ */
+add_action( 'wp_footer', function () {
+	if ( ! weavit_gtm_active() ) {
+		return;
+	}
+	?>
+<script>(function(){var seen={};document.addEventListener('focusin',function(e){var f=e.target&&e.target.closest?e.target.closest('form.bootg-form[data-form-id]'):null;if(!f){return;}var id=f.getAttribute('data-form-id');if(seen[id]){return;}seen[id]=1;window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'form_start',form_id:id,form_name:f.getAttribute('data-form-name')||''});});})();</script>
+	<?php
+}, 20 );
+
 // ---- Settings page -------------------------------------------------------------------------------------------
 
 add_action( 'admin_menu', function () {

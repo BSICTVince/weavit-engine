@@ -52,7 +52,7 @@ function bootg_render_form( $form_id ) {
 
 	ob_start();
 	?>
-	<form class="bootg-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+	<form class="bootg-form" data-form-id="<?php echo esc_attr( $form_id ); ?>" data-form-name="<?php echo esc_attr( $form->post_title ); ?>" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
 		<?php wp_nonce_field( 'bootg_form_submit_' . $form_id ); ?>
 		<input type="hidden" name="action" value="bootg_form_submit">
 		<input type="hidden" name="bootg_form_id" value="<?php echo esc_attr( $form_id ); ?>">
