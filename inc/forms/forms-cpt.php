@@ -100,7 +100,7 @@ function bootg_save_form_schema( $form_id, $fields ) {
 		}
 		$clean[] = $item;
 	}
-	update_post_meta( $form_id, '_bootg_form_schema', wp_json_encode( $clean ) );
+	update_post_meta( $form_id, '_bootg_form_schema', wp_slash( wp_json_encode( $clean ) ) ); // wp_slash: update_post_meta unslashes, which would strip the backslashes from quotes in help text and corrupt the JSON.
 	return $clean;
 }
 
