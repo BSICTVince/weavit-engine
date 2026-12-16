@@ -22,6 +22,11 @@ add_action( 'init', function () {
 	}
 }, 20 );
 
+/** Loads the optional GSAP motion script (no-op without GSAP). Themes that print their own <form> call this too. */
+function bootg_enqueue_form_motion() {
+	wp_enqueue_script( 'weavit-forms-motion', WEAVIT_ENGINE_URI . 'assets/js/forms-motion.js', array(), WEAVIT_ENGINE_VERSION, true );
+}
+
 function bootg_render_form( $form_id ) {
 	$form_id = absint( $form_id );
 	$form    = get_post( $form_id );
@@ -50,9 +55,11 @@ function bootg_render_form( $form_id ) {
 		}
 	}
 
+	bootg_enqueue_form_motion();
+
 	ob_start();
 	?>
-	<form class="bootg-form" data-form-id="<?php echo esc_attr( $form_id ); ?>" data-form-name="<?php echo esc_attr( $form->post_title ); ?>" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+	<form class="bootg-form" data-form-id="<?php echo esc_attr( $form_id ); ?>" data-form-name="<?php echo esc_attr( $form->post_title ); ?>"<?php echo bootg_form_motion_attrs( $form_id ); // phpcs:ignore ?> action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
 		<?php wp_nonce_field( 'bootg_form_submit_' . $form_id ); ?>
 		<input type="hidden" name="action" value="bootg_form_submit">
 		<input type="hidden" name="bootg_form_id" value="<?php echo esc_attr( $form_id ); ?>">
@@ -88,11 +95,31 @@ function bootg_render_form_fields_fallback( $form_id, $fields ) {
 	foreach ( $fields as $field ) {
 		if ( 'checkbox' === $field['type'] ) {
 			$out .= bootg_render_checkbox_field_fallback( $form_id, $field );
+		} elseif ( in_array( $field['type'], array( 'checkbox_group', 'radio' ), true ) ) {
+			$out .= bootg_render_choice_field_fallback( $form_id, $field );
 		} else {
 			$out .= '<p class="bootg-form-field">' . bootg_render_form_field_inner_fallback( $form_id, $field ) . '</p>';
 		}
 	}
 	return $out;
+}
+
+/** Checkbox group (several answers) and radio buttons (one answer). Values post as bootg_field[id][] or bootg_field[id]. */
+function bootg_render_choice_field_fallback( $form_id, $field ) {
+	$multi    = 'checkbox_group' === $field['type'];
+	$name     = 'bootg_field[' . $field['field_id'] . ']' . ( $multi ? '[]' : '' );
+	$required = ! empty( $field['required'] );
+	ob_start();
+	?>
+	<fieldset class="bootg-form-field bootg-form-field--choice">
+		<legend><?php echo esc_html( $field['label'] ); ?><?php echo $required ? ' *' : ''; ?></legend>
+		<?php if ( ! empty( $field['description'] ) ) : ?><span class="bootg-form-hint"><?php echo wp_kses_post( $field['description'] ); ?></span><?php endif; ?>
+		<?php foreach ( (array) ( $field['options'] ?? array() ) as $opt ) : ?>
+			<label><input type="<?php echo $multi ? 'checkbox' : 'radio'; ?>" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $opt ); ?>"> <?php echo esc_html( $opt ); ?></label>
+		<?php endforeach; ?>
+	</fieldset>
+	<?php
+	return ob_get_clean();
 }
 
 function bootg_render_checkbox_field_fallback( $form_id, $field ) {
@@ -105,7 +132,7 @@ function bootg_render_checkbox_field_fallback( $form_id, $field ) {
 	<p class="bootg-form-field bootg-form-field--checkbox">
 		<label>
 			<input type="checkbox" id="<?php echo esc_attr( $id ); ?>" name="<?php echo esc_attr( $name ); ?>" value="1" <?php echo $required ? 'required' : ''; ?>>
-			<?php echo esc_html( $field['label'] ); ?><?php echo $required ? ' *' : ''; ?>
+			<?php echo ! empty( $field['description'] ) ? wp_kses_post( $field['description'] ) : esc_html( $field['label'] ); ?><?php echo $required ? ' *' : ''; ?>
 		</label>
 	</p>
 	<?php

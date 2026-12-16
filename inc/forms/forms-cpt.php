@@ -57,6 +57,8 @@ function bootg_form_field_types() {
 		'textarea' => 'Paragraph Text',
 		'select'   => 'Dropdown',
 		'checkbox' => 'Checkbox',
+		'checkbox_group' => 'Checkbox Group (pick several)',
+		'radio'    => 'Radio Buttons (pick one)',
 	);
 }
 
@@ -83,8 +85,10 @@ function bootg_save_form_schema( $form_id, $fields ) {
 			'placeholder' => sanitize_text_field( $field['placeholder'] ?? '' ),
 			'required'    => ! empty( $field['required'] ),
 			'width'       => 'half' === ( $field['width'] ?? 'full' ) ? 'half' : 'full',
+			// Short help text under the label. For a single checkbox it is the visible sentence. Links are allowed.
+			'description' => wp_kses( (string) ( $field['description'] ?? '' ), array( 'a' => array( 'href' => true, 'target' => true, 'rel' => true ), 'strong' => array(), 'em' => array() ) ),
 		);
-		if ( 'select' === $type ) {
+		if ( in_array( $type, array( 'select', 'radio', 'checkbox_group' ), true ) ) {
 			$options = array();
 			foreach ( (array) ( $field['options'] ?? array() ) as $opt ) {
 				$opt = trim( sanitize_text_field( $opt ) );
@@ -107,18 +111,27 @@ function bootg_get_form_settings( $form_id ) {
 		'notify_email'    => '',
 		'success_message' => 'Thanks — your submission has been received.',
 		'submit_label'    => 'Submit',
+		// Motion (GSAP, when the theme loads it): entrance none|fade-up|stagger, shake invalid fields, pop the success message.
+		'anim_entrance'   => 'none',
+		'anim_invalid'    => false,
+		'anim_success'    => false,
 	);
 	$saved = is_array( $raw ) ? $raw : array();
 	return wp_parse_args( $saved, $defaults );
 }
 
 function bootg_save_form_settings( $form_id, $settings ) {
-	$clean = array(
+	// Keep any settings this screen does not edit (other modules add their own keys, for example Mailchimp).
+	$existing = get_post_meta( $form_id, '_bootg_form_settings', true );
+	$clean    = array_merge( is_array( $existing ) ? $existing : array(), array(
 		'notify_enabled'  => ! empty( $settings['notify_enabled'] ),
 		'notify_email'    => sanitize_email( $settings['notify_email'] ?? '' ),
 		'success_message' => sanitize_text_field( $settings['success_message'] ?? '' ) ?: 'Thanks — your submission has been received.',
 		'submit_label'    => sanitize_text_field( $settings['submit_label'] ?? '' ) ?: 'Submit',
-	);
+		'anim_entrance'   => in_array( $settings['anim_entrance'] ?? 'none', array( 'none', 'fade-up', 'stagger' ), true ) ? $settings['anim_entrance'] : 'none',
+		'anim_invalid'    => ! empty( $settings['anim_invalid'] ),
+		'anim_success'    => ! empty( $settings['anim_success'] ),
+	) );
 	update_post_meta( $form_id, '_bootg_form_settings', $clean );
 	return $clean;
 }
@@ -132,6 +145,18 @@ function bootg_form_shortcode_tag( $form_id, $title = null ) {
 	$slug = str_replace( '-', '_', $slug );
 	$slug = preg_replace( '/[^a-z0-9_]/', '', $slug );
 	return 'form_' . absint( $form_id ) . '_' . ( $slug ?: 'form' );
+}
+
+/** The published form with this exact title, or 0. Lets a theme find "Website Enquiry" without hard-coding an ID. */
+function bootg_get_form_id_by_title( $title ) {
+	$found = get_posts( array( 'post_type' => 'bootg_form', 'post_status' => 'publish', 'title' => $title, 'numberposts' => 1, 'fields' => 'ids' ) );
+	return $found ? (int) $found[0] : 0;
+}
+
+/** Motion attributes for a <form>, read from the form's settings. Themes that print their own <form> can echo these too. */
+function bootg_form_motion_attrs( $form_id ) {
+	$s = bootg_get_form_settings( $form_id );
+	return ' data-anim-entrance="' . esc_attr( $s['anim_entrance'] ) . '" data-anim-invalid="' . ( ! empty( $s['anim_invalid'] ) ? '1' : '0' ) . '" data-anim-success="' . ( ! empty( $s['anim_success'] ) ? '1' : '0' ) . '"';
 }
 
 function bootg_get_all_forms() {

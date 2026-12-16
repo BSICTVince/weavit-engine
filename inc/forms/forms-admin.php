@@ -191,6 +191,27 @@ function bootg_render_form_builder_page() {
 				</div>
 			</div>
 
+			<div class="bootg-builder-settings">
+				<h3>Motion</h3>
+				<p class="bootg-hint">Uses GSAP when your theme loads it. Visitors who ask their device for reduced motion never see it.</p>
+				<div class="bootg-field-row">
+					<label for="bootg-anim-entrance">How the form appears</label>
+					<select id="bootg-anim-entrance" name="anim_entrance" class="bootg-input">
+						<option value="none" <?php selected( $settings['anim_entrance'], 'none' ); ?>>No animation</option>
+						<option value="fade-up" <?php selected( $settings['anim_entrance'], 'fade-up' ); ?>>Fade up (the whole form)</option>
+						<option value="stagger" <?php selected( $settings['anim_entrance'], 'stagger' ); ?>>Stagger (field by field)</option>
+					</select>
+				</div>
+				<label class="bootg-toggle-row">
+					<span class="bootg-toggle"><input type="checkbox" name="anim_invalid" value="1" <?php checked( ! empty( $settings['anim_invalid'] ) ); ?>><span class="bootg-toggle-slider"></span></span>
+					Shake the fields that need attention
+				</label>
+				<label class="bootg-toggle-row">
+					<span class="bootg-toggle"><input type="checkbox" name="anim_success" value="1" <?php checked( ! empty( $settings['anim_success'] ) ); ?>><span class="bootg-toggle-slider"></span></span>
+					Pop the thank-you message
+				</label>
+			</div>
+
 			<div class="bootg-builder-footer">
 				<button type="submit" class="bootg-btn bootg-btn-primary bootg-btn-lg">Save Form</button>
 			</div>
@@ -231,6 +252,9 @@ add_action( 'admin_post_bootg_save_form', function () {
 		'notify_email'    => wp_unslash( $_POST['notify_email'] ?? '' ),
 		'success_message' => wp_unslash( $_POST['success_message'] ?? '' ),
 		'submit_label'    => wp_unslash( $_POST['submit_label'] ?? '' ),
+		'anim_entrance'   => sanitize_key( wp_unslash( $_POST['anim_entrance'] ?? 'none' ) ),
+		'anim_invalid'    => ! empty( $_POST['anim_invalid'] ),
+		'anim_success'    => ! empty( $_POST['anim_success'] ),
 	) );
 
 	wp_safe_redirect( add_query_arg(

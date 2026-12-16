@@ -13,6 +13,64 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'admin_post_bootg_form_submit', 'bootg_handle_form_submit' );
 add_action( 'admin_post_nopriv_bootg_form_submit', 'bootg_handle_form_submit' );
 
+/**
+ * Reads and checks a submission against the form's saved fields. Shared by the plugin's own submit handler and by
+ * themes that submit by AJAX, so the Forms screen is the one place that says what a form asks and what is required.
+ *
+ * @param int   $form_id Form post ID.
+ * @param array $posted  Unslashed values keyed by field_id (an array of strings for a checkbox group).
+ * @return array { valid: bool, data: rows of label/value, values: field_id => value, errors: field_id => message }
+ */
+function bootg_collect_form_data( $form_id, $posted ) {
+	$data   = array();
+	$values = array();
+	$errors = array();
+
+	foreach ( bootg_get_form_schema( $form_id ) as $field ) {
+		$id      = $field['field_id'];
+		$raw     = $posted[ $id ] ?? '';
+		$options = (array) ( $field['options'] ?? array() );
+		$req     = ! empty( $field['required'] );
+		$type    = $field['type'];
+
+		if ( 'checkbox' === $type ) {
+			$value = ! empty( $raw ) ? 'Yes' : 'No';
+			if ( $req && 'Yes' !== $value ) {
+				$errors[ $id ] = 'required';
+			}
+		} elseif ( 'checkbox_group' === $type ) {
+			$picked = array_values( array_intersect( $options, array_map( 'sanitize_text_field', (array) $raw ) ) );
+			$value  = implode( ', ', $picked );
+			if ( $req && ! $picked ) {
+				$errors[ $id ] = 'required';
+			}
+		} elseif ( 'radio' === $type ) {
+			$value = in_array( (string) $raw, $options, true ) ? (string) $raw : '';
+			if ( $req && '' === $value ) {
+				$errors[ $id ] = 'required';
+			}
+		} elseif ( 'textarea' === $type ) {
+			$value = sanitize_textarea_field( is_array( $raw ) ? '' : $raw );
+		} elseif ( 'email' === $type ) {
+			$value = sanitize_email( is_array( $raw ) ? '' : $raw );
+			if ( $req && ! is_email( $value ) ) {
+				$errors[ $id ] = 'invalid';
+			}
+		} else {
+			$value = sanitize_text_field( is_array( $raw ) ? '' : $raw );
+		}
+
+		if ( $req && ! isset( $errors[ $id ] ) && ! in_array( $type, array( 'checkbox', 'checkbox_group', 'radio' ), true ) && '' === trim( (string) $value ) ) {
+			$errors[ $id ] = 'required';
+		}
+
+		$values[ $id ] = $value;
+		$data[]        = array( 'label' => $field['label'], 'value' => $value );
+	}
+
+	return array( 'valid' => ! $errors, 'data' => $data, 'values' => $values, 'errors' => $errors );
+}
+
 function bootg_handle_form_submit() {
 	$form_id     = absint( $_POST['bootg_form_id'] ?? 0 );
 	$redirect_to = isset( $_POST['redirect_to'] ) ? esc_url_raw( wp_unslash( $_POST['redirect_to'] ) ) : home_url( '/' );
@@ -40,39 +98,9 @@ function bootg_handle_form_submit() {
 		exit;
 	}
 
-	$fields   = bootg_get_form_schema( $form_id );
-	$posted   = (array) ( $_POST['bootg_field'] ?? array() );
-	$data     = array();
-	$is_valid = true;
-
-	foreach ( $fields as $field ) {
-		$raw = wp_unslash( $posted[ $field['field_id'] ] ?? '' );
-
-		if ( 'checkbox' === $field['type'] ) {
-			$value = ! empty( $raw ) ? 'Yes' : 'No';
-			if ( ! empty( $field['required'] ) && 'Yes' !== $value ) {
-				$is_valid = false;
-			}
-		} elseif ( 'textarea' === $field['type'] ) {
-			$value = sanitize_textarea_field( $raw );
-		} elseif ( 'email' === $field['type'] ) {
-			$value = sanitize_email( $raw );
-			if ( ! empty( $field['required'] ) && ! is_email( $value ) ) {
-				$is_valid = false;
-			}
-		} else {
-			$value = sanitize_text_field( $raw );
-		}
-
-		if ( ! empty( $field['required'] ) && 'checkbox' !== $field['type'] && '' === trim( (string) $value ) ) {
-			$is_valid = false;
-		}
-
-		$data[] = array(
-			'label' => $field['label'],
-			'value' => $value,
-		);
-	}
+	$result   = bootg_collect_form_data( $form_id, wp_unslash( (array) ( $_POST['bootg_field'] ?? array() ) ) );
+	$data     = $result['data'];
+	$is_valid = $result['valid'];
 
 	if ( ! $is_valid ) {
 		wp_safe_redirect( add_query_arg( 'status', 'error', $back ) );

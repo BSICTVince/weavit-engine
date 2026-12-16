@@ -37,6 +37,8 @@ jQuery(function ($) {
 		var isHalf = field.width === 'half';
 		var typeLabel = fieldTypes[type] || type;
 		var supportsWidth = type !== 'checkbox';
+		var hasOptions = type === 'select' || type === 'radio' || type === 'checkbox_group';
+		var noPlaceholder = type === 'checkbox' || hasOptions;
 
 		var $card = $(
 			'<div class="bootg-field-card" data-field-id="' + id + '" data-field-type="' + type + '">' +
@@ -49,10 +51,12 @@ jQuery(function ($) {
 			'<label>Label</label>' +
 			'<input type="text" class="bootg-input bootg-field-label" value="' + escapeHtml(label) + '">' +
 			'</div>' +
-			(type !== 'checkbox' && type !== 'select'
+			(!noPlaceholder
 				? '<div class="bootg-field-card-row"><label>Placeholder</label><input type="text" class="bootg-input bootg-field-placeholder" value="' + escapeHtml(placeholder) + '"></div>'
 				: '') +
-			(type === 'select' ? renderOptionsBlock(field) : '') +
+			'<div class="bootg-field-card-row"><label>' + (type === 'checkbox' ? 'Visible sentence (links allowed, leave blank to use the label)' : 'Help text under the label (optional)') + '</label>' +
+			'<input type="text" class="bootg-input bootg-field-description" value="' + escapeHtml(field.description || '') + '"></div>' +
+			(hasOptions ? renderOptionsBlock(field) : '') +
 			'<label class="bootg-toggle-row bootg-field-required-row">' +
 			'<span class="bootg-toggle"><input type="checkbox" class="bootg-field-required" ' + (required ? 'checked' : '') + '><span class="bootg-toggle-slider"></span></span>' +
 			'Required' +
@@ -113,10 +117,11 @@ jQuery(function ($) {
 			if (type !== 'checkbox') {
 				field.width = $c.find('.bootg-field-width').is(':checked') ? 'half' : 'full';
 			}
-			if (type !== 'checkbox' && type !== 'select') {
+			field.description = $c.find('.bootg-field-description').val() || '';
+			if (type !== 'checkbox' && type !== 'select' && type !== 'radio' && type !== 'checkbox_group') {
 				field.placeholder = $c.find('.bootg-field-placeholder').val();
 			}
-			if (type === 'select') {
+			if (type === 'select' || type === 'radio' || type === 'checkbox_group') {
 				field.options = ($c.find('.bootg-field-options').val() || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
 			}
 			fields.push(field);
