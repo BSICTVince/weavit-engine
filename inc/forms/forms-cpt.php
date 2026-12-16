@@ -132,6 +132,10 @@ function bootg_save_form_settings( $form_id, $settings ) {
 		'anim_invalid'    => ! empty( $settings['anim_invalid'] ),
 		'anim_success'    => ! empty( $settings['anim_success'] ),
 	) );
+	// Mailchimp options (tags, rules) live in the same settings array. Callers that don't send them keep what is saved (merged above).
+	if ( isset( $settings['mailchimp'] ) && function_exists( 'weavit_mailchimp_clean_form_settings' ) ) {
+		$clean['mailchimp'] = weavit_mailchimp_clean_form_settings( $settings['mailchimp'] );
+	}
 	update_post_meta( $form_id, '_bootg_form_settings', $clean );
 	return $clean;
 }

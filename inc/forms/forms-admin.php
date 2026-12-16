@@ -178,7 +178,7 @@ function bootg_render_form_builder_page() {
 					Email me when this form is submitted
 				</label>
 				<div class="bootg-field-row">
-					<label for="bootg-notify-email">Send to (leave blank to use the site Email in Site Options)</label>
+					<label for="bootg-notify-email">Send to (leave blank to use the site Email in <a href="<?php echo esc_url( admin_url( 'admin.php?page=bootg-site-options' ) ); ?>" target="_blank" rel="noopener">Site Options</a>)</label>
 					<input type="email" id="bootg-notify-email" name="notify_email" value="<?php echo esc_attr( $settings['notify_email'] ); ?>" placeholder="you@business.com.au" class="bootg-input">
 				</div>
 				<div class="bootg-field-row">
@@ -211,6 +211,7 @@ function bootg_render_form_builder_page() {
 					Pop the thank-you message
 				</label>
 			</div>
+			<?php do_action( 'bootg_form_builder_after_settings', $form_id, $settings, $fields ); ?>
 
 			<div class="bootg-builder-footer">
 				<button type="submit" class="bootg-btn bootg-btn-primary bootg-btn-lg">Save Form</button>
@@ -255,7 +256,7 @@ add_action( 'admin_post_bootg_save_form', function () {
 		'anim_entrance'   => sanitize_key( wp_unslash( $_POST['anim_entrance'] ?? 'none' ) ),
 		'anim_invalid'    => ! empty( $_POST['anim_invalid'] ),
 		'anim_success'    => ! empty( $_POST['anim_success'] ),
-	) );
+	) + ( isset( $_POST['mc_present'] ) ? array( 'mailchimp' => wp_unslash( $_POST ) ) : array() ) );
 
 	wp_safe_redirect( add_query_arg(
 		array( 'page' => 'bootg-form-builder', 'form_id' => $form_id, 'bootg_saved' => 1 ),

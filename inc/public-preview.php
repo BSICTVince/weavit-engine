@@ -119,6 +119,31 @@ add_filter( 'redirect_canonical', function ( $url ) {
 	return weavit_is_public_preview() ? false : $url;
 }, 1 );
 
+// Rank Math prints its own robots tag, so make it agree with the header.
+add_filter( 'rank_math/frontend/robots', function ( $robots ) {
+	return weavit_is_public_preview() ? array( 'index' => 'noindex', 'follow' => 'nofollow' ) : $robots;
+}, 99 );
+
+/**
+ * Show the draft under the name it will have once live. Automation drafts are written by a robot login, but the
+ * public byline is a real person. Set the pairs in the option weavit_preview_author_map (robot user id => shown
+ * user id), or with the filter of the same name. In memory only: the saved draft keeps its real author.
+ */
+add_filter( 'the_posts', function ( $posts, $query ) {
+	if ( ! $query->is_main_query() || ! weavit_is_public_preview() ) {
+		return $posts;
+	}
+	$map = apply_filters( 'weavit_preview_author_map', (array) get_option( 'weavit_preview_author_map', array() ) );
+	foreach ( $posts as $p ) {
+		$to = isset( $map[ (int) $p->post_author ] ) ? (int) $map[ (int) $p->post_author ] : 0;
+		if ( $to && get_userdata( $to ) ) {
+			$p->post_author = (string) $to;
+			wp_cache_set( $p->ID, $p, 'posts' );
+		}
+	}
+	return $posts;
+}, 99, 2 );
+
 // REST: the tracker asks for a fresh link on every click.
 add_action( 'rest_api_init', function () {
 	$route = array(
@@ -131,7 +156,7 @@ add_action( 'rest_api_init', function () {
 		'callback'            => 'weavit_rest_public_preview',
 	);
 	register_rest_route( 'weavit/v1', '/public-preview/(?P<id>\d+)', $route );
-	// The address the client task tracker uses. Skipped when a site still has the older ABB add-on serving it.
+	// The address the client task tracker uses. Skipped when something else already serves it.
 	if ( ! isset( rest_get_server()->get_routes()['/abb/v1/public-preview/(?P<id>\d+)'] ) ) {
 		register_rest_route( 'abb/v1', '/public-preview/(?P<id>\d+)', $route );
 	}

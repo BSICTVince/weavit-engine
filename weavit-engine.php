@@ -36,6 +36,7 @@ if ( bootg_module_enabled( 'smtp' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/sm
 require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-broadcast.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/email-templates.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-confirm.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-mailchimp.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/image-optimizer.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/cache-tools.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/site-options.php';
