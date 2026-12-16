@@ -107,3 +107,56 @@ add_action( 'wp_head', function () {
 		echo '<meta name="keywords" content="' . esc_attr( $keywords ) . '">' . "\n";
 	}
 }, 1 );
+
+/**
+ * Default author and publisher for blog posts and guides.
+ *
+ * Natalie is the author of everything and Bookkeeping On The Go is the publisher, so a post or guide with no
+ * `byline` meta falls back to Natalie. The fallback is applied inside get_post_meta(), so the theme byline, the
+ * schema and the head tags all agree and nothing has to be set per post. Override per post with the `byline`
+ * meta, or site-wide with the `weavit_default_author` / `weavit_default_publisher` filters.
+ */
+function weavit_author_post_types() {
+	return (array) apply_filters( 'weavit_author_post_types', array( 'post', 'guide' ) );
+}
+
+function weavit_default_author( $post_id = 0 ) {
+	return (string) apply_filters( 'weavit_default_author', 'Natalie', $post_id );
+}
+
+function weavit_default_publisher() {
+	return (string) apply_filters( 'weavit_default_publisher', get_bloginfo( 'name' ) );
+}
+
+add_filter( 'get_post_metadata', function ( $value, $post_id, $key, $single ) {
+	static $busy = false;
+	if ( 'byline' !== $key || null !== $value || $busy ) {
+		return $value;
+	}
+	if ( ! in_array( get_post_type( $post_id ), weavit_author_post_types(), true ) ) {
+		return $value;
+	}
+	$busy   = true;
+	$stored = get_post_meta( $post_id, 'byline', true );
+	$busy   = false;
+	if ( '' !== trim( (string) $stored ) ) {
+		return $value;
+	}
+	$name = weavit_default_author( $post_id );
+	return $single ? $name : array( $name );
+}, 10, 4 );
+
+/** Output: author and publisher meta tags on single posts and guides. */
+add_action( 'wp_head', function () {
+	if ( ! is_singular( weavit_author_post_types() ) ) {
+		return;
+	}
+	$author = get_post_meta( get_queried_object_id(), 'byline', true );
+	if ( $author ) {
+		echo '<meta name="author" content="' . esc_attr( $author ) . '">' . "\n";
+	}
+	$publisher = weavit_default_publisher();
+	if ( $publisher ) {
+		echo '<meta name="publisher" content="' . esc_attr( $publisher ) . '">' . "\n";
+	}
+}, 1 );

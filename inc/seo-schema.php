@@ -257,6 +257,26 @@ function weavit_schema_graph( $post_id = 0 ) {
 			$article['image'] = get_the_post_thumbnail_url( $post, 'large' );
 		}
 		$graph[] = $article;
+	} elseif ( 'guide' === $type ) {
+		$guide = array(
+			'@type'            => 'Article',
+			'@id'              => $url . '#article',
+			'headline'         => get_the_title( $post ),
+			'datePublished'    => get_the_date( 'c', $post ),
+			'dateModified'     => get_the_modified_date( 'c', $post ),
+			'mainEntityOfPage' => array( '@id' => $page_id ),
+			'isPartOf'         => array( '@id' => $page_id ),
+			'author'           => array( '@type' => 'Person', 'name' => get_post_meta( $post->ID, 'byline', true ) ),
+			'publisher'        => array( '@id' => $org_id ),
+			'inLanguage'       => weavit_schema_language(),
+		);
+		if ( $description ) {
+			$guide['description'] = $description;
+		}
+		if ( has_post_thumbnail( $post ) ) {
+			$guide['image'] = get_the_post_thumbnail_url( $post, 'large' );
+		}
+		$graph[] = $guide;
 	} elseif ( 'service' === $type ) {
 		$service = array(
 			'@type'    => 'Service',
