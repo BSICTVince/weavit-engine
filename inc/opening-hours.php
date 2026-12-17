@@ -310,6 +310,7 @@ function weavit_hours_render() {
 				foreach ( $all as $c ) {
 					if ( $c['from'] > $start && $c['from'] < $end ) {
 						$cls[] = 'is-last';
+						$sub   = weavit_hours_short( $dcfg['from'] ) . ' to ' . weavit_hours_short( $c['from_t'] ); // Closes early on the last day.
 						$lbl  .= ' (last day, closes ' . weavit_hours_ampm( $c['from_t'] ) . ')';
 						break;
 					}
