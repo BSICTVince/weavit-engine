@@ -52,6 +52,7 @@ require_once WEAVIT_ENGINE_DIR . 'inc/ai-bridge-loader.php';
 if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/recaptcha.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/google-reviews.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/analytics.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/snippets.php';
 if ( bootg_module_enabled( 'seo-tools' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/seo-tools.php'; }
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-suite.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/seo-schema.php';
