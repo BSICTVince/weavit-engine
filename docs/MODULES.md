@@ -25,7 +25,7 @@ something a live site uses. Modules that change what the public or outside tools
 | **Google Reviews** | off | Google rating, review count and up to 5 reviews live from the Places API; `[weavit_google_reviews]` and `weavit_google_reviews()` (below) |
 | **Analytics** | off | Google Tag Manager container (Weavit > Analytics), `weavitTrack()` helper, and a `form_submit_success` event (form_id, form_name) after every successful form. Skips local/staging sites and signed-in editors |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
-| **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (phase 1: PHP and Conditions; HTML, CSS, JS follow). See below |
+| **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (PHP, HTML, CSS, JS and Conditions). See below |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 
 ## Draft Preview Links (`inc/public-preview.php`, since 0.1.60)
@@ -82,10 +82,10 @@ Starter sites: Bookkeeping On The Go (`bootg`) and About Business Bookkeeping (`
 Bump `Version:` and `WEAVIT_ENGINE_VERSION` in `weavit-engine.php`, commit on `main`, then `git tag vX.Y.Z` and push the
 branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag-based).
 
-## Snippets (`inc/snippets.php`, phase 1)
+## Snippets (`inc/snippets.php`)
 
 - Weavit > Snippets. The module is **off by default**. Under **Settings**, each type (PHP, HTML, CSS, JS, Conditions) has its own
-  switch, all off until ticked. HTML, CSS and JS are shown but locked until phase 2.
+  switch, all off until ticked.
 - **Every new snippet starts off.** It runs only after an administrator switches it on. Changing the code switches it off again.
 - The code is syntax-checked (without running it) on save, on switch-on and before every run. A snippet with a syntax error cannot be on.
 - A snippet that throws an error is switched off by itself and the error is shown on the list.
@@ -98,4 +98,28 @@ branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag
 - Emergency off: `define( 'WEAVIT_SNIPPETS_SAFE_MODE', true );` in wp-config.php, or `?weavit-snippets=off` while signed in as an administrator.
 - Data: option `weavit_snippets` (not autoloaded), settings in `weavit_snippets_types`, pause flag in `weavit_snippets_paused`.
 - Known limit: the automatic pause after an unknown fatal works on web requests; a fatal that happens inside a WP-CLI command is not recorded.
-- Coming next: HTML/CSS/JS types, then an importer for the Code Snippets plugin.
+- **HTML, CSS and JS (phase 2)** are printed into the page, never run as code:
+  - HTML prints in the head, right after the body tag opens, in the footer, before or after the post content (single posts and pages),
+    or where you put the shortcode `[weavit_snippet id="..."]` (the editor and the list show the exact shortcode). It is printed exactly as
+    written, so external scripts and tracking tags belong here.
+  - CSS prints in a style tag in the head. JS prints in a script tag in the footer (default) or the head. Wrapper tags pasted in are removed.
+    An external script (`src=...`) belongs in an HTML snippet.
+  - CSS and JS cannot close their own tag early (a `</style` or `</script` inside the code is neutralised).
+  - They are judged when the page prints, so Conditions, the type switches, safe mode, `?weavit-snippets=off` and the pause all apply to them too.
+  - "After the body opens" needs the theme to call `wp_body_open()`; a theme that does not will print nothing there.
+  - Changing a snippet's code or type switches it off until you turn it on again. A snippet whose type is switched off in Settings is
+    shown as "Not running" on the list.
+  - Only PHP is syntax-checked; HTML, CSS and JS only have to be non-empty.
+- **Import from Code Snippets (phase 3):** when the Code Snippets table exists, an **Import from Code Snippets** tab appears.
+  - It lists every snippet with what it becomes. Scopes map as: global, admin, front-end -> PHP; head-content, footer-content -> HTML head/footer;
+    content -> HTML shortcode (pages using `[code_snippet id=N]` must change to `[weavit_snippet id=...]`; the notes say which);
+    admin-css, site-css -> CSS; site-head-js, site-footer-js -> JS. Trashed and single-use snippets and unknown scopes are not imported.
+  - **Every imported snippet starts switched off**, even if it was on. Nothing is changed or removed in Code Snippets. Importing again skips
+    what was already imported. A snippet that fails its syntax check is imported flagged, and cannot be switched on.
+  - **Nothing runs twice:** while the Code Snippets plugin is running and the original is still on, the imported copy cannot be switched on
+    (message: switch the original off first). Imported snippets show "Imported from Code Snippets #N" on the list.
+  - Moving over: import, switch on the types you need, then for each snippet switch the original off in Code Snippets, switch the copy on here,
+    and check the site. Deactivate Code Snippets last.
+- Snippets run at the very start of each stage (priority 1, like Code Snippets), so a snippet that adds a hook at the default priority still fires.
+- `?weavit-snippets=off` now also works for early snippets (it reads the signed-in cookie directly) and is still ignored unless the visitor is a
+  signed-in administrator.
