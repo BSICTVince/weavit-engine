@@ -123,3 +123,10 @@ branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag
 - Snippets run at the very start of each stage (priority 1, like Code Snippets), so a snippet that adds a hook at the default priority still fires.
 - `?weavit-snippets=off` now also works for early snippets (it reads the signed-in cookie directly) and is still ignored unless the visitor is a
   signed-in administrator.
+
+### Snippets, phase 4
+- Priority (lower runs and prints first), tags, search, filters and sorting on the list, Active/Inactive/Trash views.
+- Duplicate, bulk actions (switch on/off, trash, restore, delete permanently, export), trash before permanent delete.
+- Import / Export tab: export to a JSON file, import from a Weavit or Code Snippets export (everything comes in switched off).
+- Update priority and tags on snippets imported earlier from Code Snippets, without touching code or on/off.
+- Stats tab.
