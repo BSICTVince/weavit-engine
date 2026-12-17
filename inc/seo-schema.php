@@ -111,9 +111,19 @@ function weavit_schema_org_node() {
 		$node['areaServed'] = 1 === count( $areas ) ? $areas[0] : $areas;
 	}
 	if ( $local ) {
-		$hours = weavit_schema_lines( $s['hours'] );
+		// Weavit > Opening Hours wins when it has hours; the older text box below is the fallback.
+		$hours = function_exists( 'weavit_hours_schema_lines' ) ? weavit_hours_schema_lines() : array();
+		if ( ! $hours ) {
+			$hours = weavit_schema_lines( $s['hours'] );
+		}
 		if ( $hours ) {
 			$node['openingHours'] = $hours;
+		}
+		if ( function_exists( 'weavit_hours_special_specs' ) ) {
+			$special = weavit_hours_special_specs();
+			if ( $special ) {
+				$node['specialOpeningHoursSpecification'] = $special;
+			}
 		}
 		if ( '' !== trim( $s['price_range'] ) ) {
 			$node['priceRange'] = $s['price_range'];

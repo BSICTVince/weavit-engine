@@ -40,6 +40,7 @@ require_once WEAVIT_ENGINE_DIR . 'inc/newsletter-mailchimp.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/image-optimizer.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/cache-tools.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/site-options.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/opening-hours.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/importer.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/module-stubs.php';
 if ( bootg_module_enabled( 'forms' ) ) { require_once WEAVIT_ENGINE_DIR . 'inc/forms/forms-cpt.php'; }
