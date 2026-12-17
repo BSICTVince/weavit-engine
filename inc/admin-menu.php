@@ -160,6 +160,13 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			'default'     => false,
 		),
+		'snippets'       => array(
+			'label'       => 'Snippets',
+			'description' => 'Add small pieces of code from Weavit > Snippets instead of a separate snippets plugin. Each type (PHP, HTML, CSS, JS, Conditions) has its own switch and is off until ticked, and every new snippet starts switched off. A snippet that errors is stopped automatically. Phase 1: PHP and Conditions. Off by default.',
+			'icon'        => 'dashicons-editor-code',
+			'togglable'   => true,
+			'default'     => false,
+		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
 			'description' => 'Emails every newsletter subscriber automatically when a new Blog post is published. Off by default — turning this on starts sending real emails to your subscriber list the moment a post goes live, so it needs a conscious opt-in, unlike every other module here.',

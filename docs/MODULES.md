@@ -25,6 +25,7 @@ something a live site uses. Modules that change what the public or outside tools
 | **Google Reviews** | off | Google rating, review count and up to 5 reviews live from the Places API; `[weavit_google_reviews]` and `weavit_google_reviews()` (below) |
 | **Analytics** | off | Google Tag Manager container (Weavit > Analytics), `weavitTrack()` helper, and a `form_submit_success` event (form_id, form_name) after every successful form. Skips local/staging sites and signed-in editors |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
+| **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (phase 1: PHP and Conditions; HTML, CSS, JS follow). See below |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 
 ## Draft Preview Links (`inc/public-preview.php`, since 0.1.60)
@@ -80,3 +81,21 @@ Starter sites: Bookkeeping On The Go (`bootg`) and About Business Bookkeeping (`
 
 Bump `Version:` and `WEAVIT_ENGINE_VERSION` in `weavit-engine.php`, commit on `main`, then `git tag vX.Y.Z` and push the
 branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag-based).
+
+## Snippets (`inc/snippets.php`, phase 1)
+
+- Weavit > Snippets. The module is **off by default**. Under **Settings**, each type (PHP, HTML, CSS, JS, Conditions) has its own
+  switch, all off until ticked. HTML, CSS and JS are shown but locked until phase 2.
+- **Every new snippet starts off.** It runs only after an administrator switches it on. Changing the code switches it off again.
+- The code is syntax-checked (without running it) on save, on switch-on and before every run. A snippet with a syntax error cannot be on.
+- A snippet that throws an error is switched off by itself and the error is shown on the list.
+- A real fatal error (for example declaring a function twice) is caught on shutdown: if the snippet is known it is switched off,
+  otherwise **all snippets are paused** and an admin notice offers **Resume**. The next page load works.
+- **Conditions** (visitor signed in/out, roles, post types, addresses to include or exclude, run on public/admin) need the Conditions
+  type on. With it off, a snippet that has conditions is skipped, never run everywhere by mistake. Conditions that need the visitor or
+  page make the snippet run later in the page load automatically (shown as "Runs" on the list).
+- Only users with `manage_options` can see or change snippets.
+- Emergency off: `define( 'WEAVIT_SNIPPETS_SAFE_MODE', true );` in wp-config.php, or `?weavit-snippets=off` while signed in as an administrator.
+- Data: option `weavit_snippets` (not autoloaded), settings in `weavit_snippets_types`, pause flag in `weavit_snippets_paused`.
+- Known limit: the automatic pause after an unknown fatal works on web requests; a fatal that happens inside a WP-CLI command is not recorded.
+- Coming next: HTML/CSS/JS types, then an importer for the Code Snippets plugin.
