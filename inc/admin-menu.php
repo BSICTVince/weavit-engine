@@ -167,6 +167,12 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			'default'     => false,
 		),
+		'opening-hours'  => array(
+			'label'       => 'Opening Hours',
+			'description' => 'Weekly opening hours and closure periods (Christmas, Easter...) in Weavit > Opening Hours. Shows on the Contact page as a list plus a current-month calendar while a closure is coming up, and feeds opening hours and closures to the site schema. Closures switch themselves off once the business has reopened.',
+			'icon'        => 'dashicons-clock',
+			'togglable'   => true,
+		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
 			'description' => 'Emails every newsletter subscriber automatically when a new Blog post is published. Off by default — turning this on starts sending real emails to your subscriber list the moment a post goes live, so it needs a conscious opt-in, unlike every other module here.',
