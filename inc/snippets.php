@@ -91,6 +91,9 @@ function weavit_snippet_defaults() {
 		'place'    => '', // Output types only: where it prints. See weavit_snippet_places().
 		'source'   => '', // Set by the importer: 'code-snippets:<original id>'.
 		'was_active' => false, // Importer: whether the original was switched on.
+		'priority' => 10, // Lower runs and prints first.
+		'tags'     => array(),
+		'trashed'  => false,
 		'cond'     => array( 'login' => 'any', 'roles' => array(), 'urls_in' => '', 'urls_out' => '', 'post_types' => array() ),
 		'modified' => 0,
 		'error'    => '',
@@ -106,7 +109,47 @@ function weavit_snippet_normalise( $s ) {
 	}
 	$places     = weavit_snippet_places( $s['type'] );
 	$s['place'] = $places ? ( isset( $places[ $s['place'] ] ) ? $s['place'] : array_key_first( $places ) ) : '';
+	$s['priority'] = max( -1000, min( 1000, (int) $s['priority'] ) );
+	$s['tags']     = weavit_snippet_clean_tags( $s['tags'] );
+	$s['trashed']  = (bool) $s['trashed'];
+	if ( $s['trashed'] ) {
+		$s['active'] = false; // A snippet in the trash never runs.
+	}
 	return $s;
+}
+
+/** Tags as a clean list, from an array or a comma separated string. Case-insensitive duplicates are dropped. */
+function weavit_snippet_clean_tags( $tags ) {
+	if ( is_string( $tags ) ) {
+		$tags = explode( ',', $tags );
+	}
+	$out = array();
+	foreach ( (array) $tags as $t ) {
+		$t = trim( sanitize_text_field( (string) $t ) );
+		if ( '' !== $t && ! isset( $out[ strtolower( $t ) ] ) ) {
+			$out[ strtolower( $t ) ] = $t; // The first spelling wins.
+		}
+	}
+	return array_values( $out );
+}
+
+/** All snippets, normalised, in run order: priority first, then the order they were added. Keys are the ids. */
+function weavit_snippets_sorted() {
+	$rows = array();
+	$i    = 0;
+	foreach ( weavit_snippets_all() as $id => $raw ) {
+		$s       = weavit_snippet_normalise( $raw );
+		$s['id'] = $id;
+		$rows[]  = array( $s, $i++ );
+	}
+	usort( $rows, function ( $a, $b ) {
+		return array( $a[0]['priority'], $a[1] ) <=> array( $b[0]['priority'], $b[1] );
+	} );
+	$out = array();
+	foreach ( $rows as $r ) {
+		$out[ $r[0]['id'] ] = $r[0];
+	}
+	return $out;
 }
 
 /** Where an output type can print. The first entry is the default. PHP has no place. */
@@ -307,8 +350,7 @@ function weavit_snippets_run_for_hook( $hook ) {
 	if ( '' !== weavit_snippets_hold_reason() ) {
 		return;
 	}
-	foreach ( weavit_snippets_all() as $id => $raw ) {
-		$s = weavit_snippet_normalise( $raw );
+	foreach ( weavit_snippets_sorted() as $id => $s ) {
 		if ( ! $s['active'] || 'php' !== $s['type'] || ! weavit_snippets_type_on( 'php' ) ) {
 			continue;
 		}
@@ -394,8 +436,7 @@ function weavit_snippets_html_for( $place ) {
 		return '';
 	}
 	$out = '';
-	foreach ( weavit_snippets_all() as $raw ) {
-		$s = weavit_snippet_normalise( $raw );
+	foreach ( weavit_snippets_sorted() as $s ) {
 		if ( $s['place'] !== $place || ! weavit_snippet_output_active( $s ) || 'shortcode' === $place ) {
 			continue;
 		}
@@ -568,6 +609,8 @@ function weavit_cs_import( array $ids ) {
 			'error'      => $lint,
 			'source'     => $src,
 			'was_active' => 1 === (int) ( $row['active'] ?? 0 ),
+			'priority'   => (int) ( $row['priority'] ?? 10 ),
+			'tags'       => weavit_snippet_clean_tags( (string) ( $row['tags'] ?? '' ) ),
 		) );
 		$have[ $src ] = $new;
 		$count['imported']++;
@@ -579,6 +622,177 @@ function weavit_cs_import( array $ids ) {
 	return $count;
 }
 
+
+/** Copies priority and tags from Code Snippets onto snippets that were imported earlier. Code and on/off are never touched. */
+function weavit_cs_sync_meta() {
+	$all  = weavit_snippets_all();
+	$rows = array();
+	foreach ( weavit_cs_rows() as $row ) {
+		$rows[ 'code-snippets:' . (int) $row['id'] ] = $row;
+	}
+	$n = 0;
+	foreach ( $all as $id => $s ) {
+		$src = $s['source'] ?? '';
+		if ( '' === $src || ! isset( $rows[ $src ] ) ) {
+			continue;
+		}
+		$all[ $id ]['priority'] = (int) $rows[ $src ]['priority'];
+		$all[ $id ]['tags']     = weavit_snippet_clean_tags( (string) ( $rows[ $src ]['tags'] ?? '' ) );
+		$n++;
+	}
+	weavit_snippets_store( $all );
+	return $n;
+}
+
+/** Conditions from a file, cleaned the same way the editor cleans them. */
+function weavit_snippet_clean_cond( $c ) {
+	$c = is_array( $c ) ? $c : array();
+	return array(
+		'login'      => in_array( $c['login'] ?? 'any', array( 'any', 'in', 'out' ), true ) ? ( $c['login'] ?? 'any' ) : 'any',
+		'roles'      => array_values( array_filter( array_map( 'sanitize_key', (array) ( $c['roles'] ?? array() ) ) ) ),
+		'urls_in'    => sanitize_textarea_field( (string) ( $c['urls_in'] ?? '' ) ),
+		'urls_out'   => sanitize_textarea_field( (string) ( $c['urls_out'] ?? '' ) ),
+		'post_types' => array_values( array_filter( array_map( 'sanitize_key', (array) ( $c['post_types'] ?? array() ) ) ) ),
+	);
+}
+
+/** The export file contents for these ids (null means every snippet that is not in the trash). */
+function weavit_snippets_export_payload( $ids = null ) {
+	$out = array();
+	foreach ( weavit_snippets_sorted() as $id => $s ) {
+		if ( null === $ids ? $s['trashed'] : ! in_array( (string) $id, array_map( 'strval', (array) $ids ), true ) ) {
+			continue;
+		}
+		$out[] = array(
+			'name'     => $s['name'],
+			'desc'     => $s['desc'],
+			'type'     => $s['type'],
+			'code'     => $s['code'],
+			'scope'    => $s['scope'],
+			'place'    => $s['place'],
+			'tags'     => $s['tags'],
+			'priority' => $s['priority'],
+			'cond'     => $s['cond'],
+		);
+	}
+	return array( 'generator' => 'Weavit Snippets', 'version' => 1, 'date_created' => gmdate( 'Y-m-d H:i' ), 'snippets' => $out );
+}
+
+/**
+ * Imports snippets from a file made by Weavit's export or by the Code Snippets plugin's export. Everything comes in
+ * switched OFF. Nothing in the file is ever run. Returns counts, or a string with the reason it could not be read.
+ */
+function weavit_snippets_import_json( $json ) {
+	$data = json_decode( (string) $json, true );
+	if ( ! is_array( $data ) || ! isset( $data['snippets'] ) || ! is_array( $data['snippets'] ) ) {
+		return 'That file is not a snippets export.';
+	}
+	$all   = weavit_snippets_all();
+	$count = array( 'imported' => 0, 'skipped' => 0, 'flagged' => 0 );
+	$cat   = weavit_snippet_types_catalog();
+	foreach ( array_slice( $data['snippets'], 0, 500 ) as $item ) {
+		if ( ! is_array( $item ) || ! isset( $item['code'] ) || ! is_string( $item['code'] ) ) {
+			$count['skipped']++;
+			continue;
+		}
+		$type  = sanitize_key( $item['type'] ?? '' );
+		$place = sanitize_key( $item['place'] ?? '' );
+		$scope = sanitize_key( $item['scope'] ?? 'everywhere' );
+		if ( isset( $cat[ $type ] ) && 'conditions' !== $type ) {
+			$scope = in_array( $scope, array( 'everywhere', 'admin', 'front' ), true ) ? $scope : 'everywhere';
+		} else { // A Code Snippets export: it has a scope like "global" or "head-content" and no type.
+			$m = weavit_cs_map( array( 'id' => 0, 'scope' => $item['scope'] ?? 'global', 'code' => $item['code'], 'active' => 0 ) );
+			if ( '' !== $m['skip'] ) {
+				$count['skipped']++;
+				continue;
+			}
+			list( $type, $place, $scope ) = array( $m['type'], $m['place'], $m['scope'] );
+		}
+		$code = weavit_snippet_clean_code_for( $type, $item['code'] );
+		$name = sanitize_text_field( (string) ( $item['name'] ?? '' ) ) ?: 'Imported snippet';
+		foreach ( $all as $have ) {
+			if ( ( $have['name'] ?? '' ) === $name && ( $have['code'] ?? '' ) === $code ) {
+				$count['skipped']++; // Already here.
+				continue 2;
+			}
+		}
+		$lint = weavit_snippet_lint( $code, $type );
+		$new  = strtolower( wp_generate_password( 8, false ) );
+		while ( isset( $all[ $new ] ) ) {
+			$new = strtolower( wp_generate_password( 8, false ) );
+		}
+		$all[ $new ] = weavit_snippet_normalise( array_merge( weavit_snippet_defaults(), array(
+			'id'       => $new,
+			'name'     => $name,
+			'desc'     => sanitize_textarea_field( (string) ( $item['desc'] ?? ( $item['description'] ?? '' ) ) ),
+			'type'     => $type,
+			'code'     => $code,
+			'active'   => false,
+			'scope'    => $scope,
+			'place'    => $place,
+			'priority' => (int) ( $item['priority'] ?? 10 ),
+			'tags'     => weavit_snippet_clean_tags( $item['tags'] ?? array() ),
+			'cond'     => weavit_snippet_clean_cond( $item['cond'] ?? array() ),
+			'modified' => time(),
+			'error'    => $lint,
+		) ) );
+		$count['imported']++;
+		if ( '' !== $lint ) {
+			$count['flagged']++;
+		}
+	}
+	weavit_snippets_store( $all );
+	return $count;
+}
+
+/** Tries to switch one snippet on, with every safety check. Returns a message code: on, lint, typeoff, dup, trashed or missing. */
+function weavit_snippet_try_activate( array &$all, $id ) {
+	if ( ! isset( $all[ $id ] ) ) {
+		return 'missing';
+	}
+	$s = weavit_snippet_normalise( $all[ $id ] );
+	if ( $s['trashed'] ) {
+		return 'trashed';
+	}
+	$lint = weavit_snippet_lint( $s['code'], $s['type'] );
+	if ( '' !== $lint ) {
+		$all[ $id ]['error'] = $lint;
+		return 'lint';
+	}
+	if ( ! weavit_snippets_type_on( $s['type'] ) ) {
+		return 'typeoff';
+	}
+	if ( weavit_snippet_original_running( $s ) && ! apply_filters( 'weavit_snippets_allow_duplicate', false, $s ) ) {
+		return 'dup';
+	}
+	$all[ $id ]['active'] = true;
+	$all[ $id ]['error']  = '';
+	return 'on';
+}
+
+/** Makes an inactive copy of a snippet. Returns the new id, or '' if the original is missing. */
+function weavit_snippet_duplicate( $id ) {
+	$all = weavit_snippets_all();
+	if ( ! isset( $all[ $id ] ) ) {
+		return '';
+	}
+	$new = strtolower( wp_generate_password( 8, false ) );
+	while ( isset( $all[ $new ] ) ) {
+		$new = strtolower( wp_generate_password( 8, false ) );
+	}
+	$copy               = weavit_snippet_normalise( $all[ $id ] );
+	$copy['id']         = $new;
+	$copy['name']       = $copy['name'] . ' (copy)';
+	$copy['active']     = false;
+	$copy['trashed']    = false;
+	$copy['source']     = '';
+	$copy['was_active'] = false;
+	$copy['modified']   = time();
+	$all[ $new ]        = $copy;
+	weavit_snippets_store( $all );
+	return $new;
+}
+
 /** True when this snippet was imported and its original is still running in the Code Snippets plugin. */
 function weavit_snippet_original_running( $s, $status = null ) {
 	if ( empty( $s['source'] ) || 0 !== strpos( $s['source'], 'code-snippets:' ) || ! weavit_cs_running() ) {
@@ -587,6 +801,116 @@ function weavit_snippet_original_running( $s, $status = null ) {
 	$status = null === $status ? weavit_cs_status_map() : $status;
 	return 1 === ( $status[ (int) substr( $s['source'], 14 ) ] ?? 0 );
 }
+
+add_action( 'admin_post_weavit_snippets_sync', function () {
+	weavit_snippets_guard( 'weavit_snippets_sync' );
+	wp_safe_redirect( weavit_snippets_url( array( 'tab' => 'import', 'msg' => 'synced', 'imp' => weavit_cs_sync_meta() ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_weavit_snippets_import_file', function () {
+	weavit_snippets_guard( 'weavit_snippets_import_file' );
+	$f = $_FILES['file'] ?? array(); // phpcs:ignore WordPress.Security.NonceVerification -- checked in the guard.
+	if ( empty( $f['tmp_name'] ) || ! is_uploaded_file( $f['tmp_name'] ) || (int) ( $f['size'] ?? 0 ) > 2 * MB_IN_BYTES ) {
+		wp_safe_redirect( weavit_snippets_url( array( 'tab' => 'import', 'msg' => 'nofile' ) ) );
+		exit;
+	}
+	$res = weavit_snippets_import_json( file_get_contents( $f['tmp_name'] ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	if ( is_string( $res ) ) {
+		wp_safe_redirect( weavit_snippets_url( array( 'tab' => 'import', 'msg' => 'badfile' ) ) );
+		exit;
+	}
+	wp_safe_redirect( weavit_snippets_url( array( 'msg' => 'imported', 'imp' => $res['imported'], 'skp' => $res['skipped'], 'flg' => $res['flagged'] ) ) );
+	exit;
+} );
+
+function weavit_snippets_send_export( $ids ) {
+	$name = 'weavit-snippets-' . gmdate( 'Y-m-d' ) . '.json';
+	nocache_headers();
+	header( 'Content-Type: application/json; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="' . $name . '"' );
+	echo wp_json_encode( weavit_snippets_export_payload( $ids ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput -- a JSON download.
+	exit;
+}
+
+add_action( 'admin_post_weavit_snippets_export', function () {
+	weavit_snippets_guard( 'weavit_snippets_export' );
+	weavit_snippets_send_export( null );
+} );
+
+add_action( 'admin_post_weavit_snippet_trash', function () {
+	$id = sanitize_key( wp_unslash( $_GET['id'] ?? '' ) );
+	weavit_snippets_guard( 'weavit_snippet_trash_' . $id );
+	$all = weavit_snippets_all();
+	if ( isset( $all[ $id ] ) ) {
+		$all[ $id ]['trashed'] = true;
+		$all[ $id ]['active']  = false;
+		weavit_snippets_store( $all );
+	}
+	wp_safe_redirect( weavit_snippets_url( array( 'msg' => 'trashed' ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_weavit_snippet_restore', function () {
+	$id = sanitize_key( wp_unslash( $_GET['id'] ?? '' ) );
+	weavit_snippets_guard( 'weavit_snippet_restore_' . $id );
+	$all = weavit_snippets_all();
+	if ( isset( $all[ $id ] ) ) {
+		$all[ $id ]['trashed'] = false; // Comes back switched off.
+		$all[ $id ]['active']  = false;
+		weavit_snippets_store( $all );
+	}
+	wp_safe_redirect( weavit_snippets_url( array( 'view' => 'trash', 'msg' => 'restored' ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_weavit_snippet_duplicate', function () {
+	$id = sanitize_key( wp_unslash( $_GET['id'] ?? '' ) );
+	weavit_snippets_guard( 'weavit_snippet_duplicate_' . $id );
+	$new = weavit_snippet_duplicate( $id );
+	wp_safe_redirect( '' === $new ? weavit_snippets_url( array( 'msg' => 'missing' ) ) : weavit_snippets_url( array( 'tab' => 'edit', 'id' => $new, 'msg' => 'duplicated' ) ) );
+	exit;
+} );
+
+add_action( 'admin_post_weavit_snippets_bulk', function () {
+	weavit_snippets_guard( 'weavit_snippets_bulk' );
+	$act = sanitize_key( wp_unslash( $_POST['bulk'] ?? '' ) );
+	$ids = array_map( 'sanitize_key', (array) wp_unslash( $_POST['ids'] ?? array() ) );
+	if ( 'export' === $act && $ids ) {
+		weavit_snippets_send_export( $ids );
+	}
+	$all  = weavit_snippets_all();
+	$n    = 0;
+	$skip = 0;
+	foreach ( $ids as $id ) {
+		if ( ! isset( $all[ $id ] ) ) {
+			continue;
+		}
+		$trashed = ! empty( $all[ $id ]['trashed'] );
+		if ( 'activate' === $act ) {
+			'on' === weavit_snippet_try_activate( $all, $id ) ? $n++ : $skip++;
+		} elseif ( 'deactivate' === $act ) {
+			$all[ $id ]['active'] = false;
+			$n++;
+		} elseif ( 'trash' === $act && ! $trashed ) {
+			$all[ $id ]['trashed'] = true;
+			$all[ $id ]['active']  = false;
+			$n++;
+		} elseif ( 'restore' === $act && $trashed ) {
+			$all[ $id ]['trashed'] = false;
+			$all[ $id ]['active']  = false;
+			$n++;
+		} elseif ( 'delete' === $act && $trashed ) {
+			unset( $all[ $id ] ); // Only from the trash.
+			$n++;
+		} else {
+			$skip++;
+		}
+	}
+	weavit_snippets_store( $all );
+	wp_safe_redirect( weavit_snippets_url( array( 'msg' => 'bulk', 'n' => $n, 'skp' => $skip ) ) );
+	exit;
+} );
 
 add_action( 'admin_post_weavit_snippets_import', function () {
 	weavit_snippets_guard( 'weavit_snippets_import' );
@@ -597,6 +921,30 @@ add_action( 'admin_post_weavit_snippets_import', function () {
 } );
 
 function weavit_snippets_render_import() {
+	?>
+	<h2>Export</h2>
+	<p class="description">Downloads every snippet that is not in the trash as one file (code, tags, priority, conditions). To export only some, tick them on the list and use the Export bulk action.</p>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<?php wp_nonce_field( 'weavit_snippets_export' ); ?>
+		<input type="hidden" name="action" value="weavit_snippets_export">
+		<?php submit_button( 'Download export file', 'secondary', 'submit', false ); ?>
+	</form>
+	<h2>Import from a file</h2>
+	<p class="description" style="max-width:860px">Accepts a Weavit export or a Code Snippets export (JSON, up to 2 MB). Everything comes in <strong>switched off</strong> and nothing in the file runs. A snippet with the same name and code is skipped.</p>
+	<form method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<?php wp_nonce_field( 'weavit_snippets_import_file' ); ?>
+		<input type="hidden" name="action" value="weavit_snippets_import_file">
+		<input type="file" name="file" accept=".json,application/json" required>
+		<?php submit_button( 'Import file (they stay switched off)', 'secondary', 'submit', false ); ?>
+	</form>
+	<?php
+	if ( '' !== weavit_cs_table() ) {
+		echo '<h2>From the Code Snippets plugin on this site</h2>';
+		weavit_snippets_render_import_cs();
+	}
+}
+
+function weavit_snippets_render_import_cs() {
 	$rows = weavit_cs_rows();
 	if ( ! $rows ) {
 		echo '<p>No Code Snippets data was found on this site, so there is nothing to import.</p>';
@@ -659,6 +1007,14 @@ function weavit_snippets_render_import() {
 		<?php endif; ?>
 	</form>
 	<script>document.getElementById('weavit-cs-all').addEventListener('change',function(e){document.querySelectorAll('.weavit-cs-row').forEach(function(c){c.checked=e.target.checked;});});</script>
+	<?php if ( weavit_cs_imported() ) : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:16px">
+			<?php wp_nonce_field( 'weavit_snippets_sync' ); ?>
+			<input type="hidden" name="action" value="weavit_snippets_sync">
+			<?php submit_button( 'Update priority and tags on imported snippets', 'secondary', 'submit', false ); ?>
+			<span class="description">Copies the run order and tags from Code Snippets. Code and on/off are not touched.</span>
+		</form>
+	<?php endif; ?>
 	<h2>Moving over safely</h2>
 	<ol style="max-width:860px">
 		<li>Import, then switch on the types you need under Settings (PHP, HTML, CSS, JS, Conditions).</li>
@@ -727,6 +1083,8 @@ add_action( 'admin_post_weavit_snippet_save', function () {
 		'code'     => $code,
 		'scope'    => in_array( $_POST['scope'] ?? 'everywhere', array( 'everywhere', 'admin', 'front' ), true ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : 'everywhere',
 		'cond'     => $cond,
+		'priority' => max( -1000, min( 1000, (int) ( $_POST['priority'] ?? 10 ) ) ),
+		'tags'     => weavit_snippet_clean_tags( wp_unslash( $_POST['tags'] ?? '' ) ),
 		'modified' => time(),
 		'error'    => $lint,
 	) );
@@ -752,19 +1110,7 @@ add_action( 'admin_post_weavit_snippet_toggle', function () {
 			$all[ $id ]['active'] = false;
 			$msg                  = 'off';
 		} else {
-			$lint = weavit_snippet_lint( $s['code'], $s['type'] );
-			if ( '' !== $lint ) {
-				$all[ $id ]['error'] = $lint;
-				$msg                 = 'lint';
-			} elseif ( ! weavit_snippets_type_on( $s['type'] ) ) {
-				$msg = 'typeoff';
-			} elseif ( weavit_snippet_original_running( $s ) && ! apply_filters( 'weavit_snippets_allow_duplicate', false, $s ) ) {
-				$msg = 'dup';
-			} else {
-				$all[ $id ]['active'] = true;
-				$all[ $id ]['error']  = '';
-				$msg                  = 'on';
-			}
+			$msg = weavit_snippet_try_activate( $all, $id );
 		}
 		weavit_snippets_store( $all );
 	}
@@ -776,9 +1122,16 @@ add_action( 'admin_post_weavit_snippet_delete', function () {
 	$id = sanitize_key( wp_unslash( $_GET['id'] ?? '' ) );
 	weavit_snippets_guard( 'weavit_snippet_delete_' . $id );
 	$all = weavit_snippets_all();
-	unset( $all[ $id ] );
-	weavit_snippets_store( $all );
-	wp_safe_redirect( weavit_snippets_url( array( 'msg' => 'deleted' ) ) );
+	if ( ! isset( $all[ $id ] ) ) {
+		$msg = 'missing';
+	} elseif ( empty( $all[ $id ]['trashed'] ) ) {
+		$msg = 'nottrash'; // Permanent delete is only for snippets already in the trash.
+	} else {
+		unset( $all[ $id ] );
+		weavit_snippets_store( $all );
+		$msg = 'deleted';
+	}
+	wp_safe_redirect( weavit_snippets_url( array( 'view' => 'trash', 'msg' => $msg ) ) );
 	exit;
 } );
 
@@ -818,6 +1171,14 @@ function weavit_snippets_page() {
 		'lint'    => array( 'error', 'The code did not pass its check, so it was saved but cannot be switched on. See the message on the snippet.' ),
 		'typeoff' => array( 'warning', 'That snippet\'s type is switched off. Turn it on under Settings first.' ),
 		'missing' => array( 'error', 'That snippet no longer exists.' ),
+		'trashed' => array( 'success', 'Moved to the trash. It is switched off.' ),
+		'restored' => array( 'success', 'Restored. It is switched off until you turn it on.' ),
+		'duplicated' => array( 'success', 'Duplicated. The copy is switched off.' ),
+		'nottrash' => array( 'warning', 'Move a snippet to the trash first, then delete it for good from there.' ),
+		'nofile'  => array( 'error', 'No file was received, or it is larger than 2 MB.' ),
+		'badfile' => array( 'error', 'That file is not a snippets export.' ),
+		'synced'  => array( 'success', sprintf( 'Priority and tags updated on %d imported snippet(s).', (int) ( $_GET['imp'] ?? 0 ) ) ), // phpcs:ignore WordPress.Security.NonceVerification
+		'bulk'    => array( 'success', sprintf( 'Done for %d snippet(s). %d skipped (they failed a check or did not apply).', (int) ( $_GET['n'] ?? 0 ), (int) ( $_GET['skp'] ?? 0 ) ) ), // phpcs:ignore WordPress.Security.NonceVerification
 		'dup'     => array( 'warning', 'The original is still switched on in Code Snippets. Switch it off there first, then switch this one on, so the code does not run twice.' ),
 	);
 	$msg = sanitize_key( $_GET['msg'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification
@@ -832,9 +1193,8 @@ function weavit_snippets_page() {
 		<h2 class="nav-tab-wrapper">
 			<a class="nav-tab <?php echo 'list' === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( weavit_snippets_url() ); ?>">All snippets</a>
 			<a class="nav-tab <?php echo 'settings' === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( weavit_snippets_url( array( 'tab' => 'settings' ) ) ); ?>">Settings</a>
-			<?php if ( '' !== weavit_cs_table() ) : ?>
-				<a class="nav-tab <?php echo 'import' === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( weavit_snippets_url( array( 'tab' => 'import' ) ) ); ?>">Import from Code Snippets</a>
-			<?php endif; ?>
+			<a class="nav-tab <?php echo 'import' === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( weavit_snippets_url( array( 'tab' => 'import' ) ) ); ?>">Import / Export</a>
+			<a class="nav-tab <?php echo 'stats' === $tab ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( weavit_snippets_url( array( 'tab' => 'stats' ) ) ); ?>">Stats</a>
 		</h2>
 		<?php if ( isset( $msgs[ $msg ] ) ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $msgs[ $msg ][0] ); ?> is-dismissible"><p><?php echo esc_html( $msgs[ $msg ][1] ); ?></p></div>
@@ -848,6 +1208,8 @@ function weavit_snippets_page() {
 			weavit_snippets_render_settings();
 		} elseif ( 'import' === $tab ) {
 			weavit_snippets_render_import();
+		} elseif ( 'stats' === $tab ) {
+			weavit_snippets_render_stats();
 		} elseif ( 'edit' === $tab ) {
 			weavit_snippets_render_edit();
 		} else {
@@ -859,56 +1221,194 @@ function weavit_snippets_page() {
 }
 
 function weavit_snippets_render_list() {
-	$all    = weavit_snippets_all();
 	$status = weavit_cs_status_map();
 	if ( ! weavit_snippets_type_on( 'php' ) && ! weavit_snippets_type_on( 'html' ) && ! weavit_snippets_type_on( 'css' ) && ! weavit_snippets_type_on( 'js' ) ) {
 		echo '<div class="notice notice-info inline"><p>No snippet type is switched on, so no snippet runs. Turn the types you need on under <a href="' . esc_url( weavit_snippets_url( array( 'tab' => 'settings' ) ) ) . '">Settings</a>.</p></div>';
 	}
+	$g       = wp_unslash( $_GET ); // phpcs:ignore WordPress.Security.NonceVerification
+	$view    = in_array( $g['view'] ?? 'all', array( 'all', 'active', 'inactive', 'trash' ), true ) ? ( $g['view'] ?? 'all' ) : 'all';
+	$ftype   = sanitize_key( $g['type'] ?? '' );
+	$ftag    = sanitize_text_field( $g['tag'] ?? '' );
+	$q       = sanitize_text_field( $g['s'] ?? '' );
+	$orderby = in_array( $g['orderby'] ?? 'name', array( 'name', 'priority', 'type', 'modified', 'status' ), true ) ? ( $g['orderby'] ?? 'name' ) : 'name';
+	$order   = 'desc' === ( $g['order'] ?? 'asc' ) ? 'desc' : 'asc';
+	$counts  = array( 'all' => 0, 'active' => 0, 'inactive' => 0, 'trash' => 0 );
+	$tags    = array();
+	$rows    = array();
+	foreach ( weavit_snippets_sorted() as $id => $s ) {
+		if ( $s['trashed'] ) {
+			$counts['trash']++;
+		} else {
+			$counts['all']++;
+			$counts[ $s['active'] ? 'active' : 'inactive' ]++;
+			foreach ( $s['tags'] as $t ) {
+				$tags[ strtolower( $t ) ] = $t;
+			}
+		}
+		if ( 'trash' === $view ? ! $s['trashed'] : $s['trashed'] ) {
+			continue;
+		}
+		if ( ( 'active' === $view && ! $s['active'] ) || ( 'inactive' === $view && $s['active'] ) ) {
+			continue;
+		}
+		if ( '' !== $ftype && $s['type'] !== $ftype ) {
+			continue;
+		}
+		if ( '' !== $ftag && ! in_array( strtolower( $ftag ), array_map( 'strtolower', $s['tags'] ), true ) ) {
+			continue;
+		}
+		if ( '' !== $q && false === stripos( $s['name'] . ' ' . $s['desc'] . ' ' . $s['code'] . ' ' . implode( ' ', $s['tags'] ), $q ) ) {
+			continue;
+		}
+		$rows[] = $s;
+	}
+	ksort( $tags );
+	$key = function ( $s ) use ( $orderby ) {
+		return 'name' === $orderby ? strtolower( $s['name'] ) : ( 'status' === $orderby ? (int) $s['active'] : $s[ $orderby ] );
+	};
+	usort( $rows, function ( $a, $b ) use ( $key, $order ) {
+		$c = $key( $a ) <=> $key( $b );
+		return 'desc' === $order ? -$c : $c;
+	} );
+	$views = array( 'all' => 'All', 'active' => 'Active', 'inactive' => 'Inactive', 'trash' => 'Trash' );
+	echo '<ul class="subsubsub" style="margin:8px 0">';
+	$i = 0;
+	foreach ( $views as $v => $label ) {
+		echo '<li>' . ( $i++ ? ' | ' : '' ) . '<a href="' . esc_url( weavit_snippets_url( array( 'view' => $v ) ) ) . '"' . ( $view === $v ? ' class="current"' : '' ) . '>' . esc_html( $label ) . ' <span class="count">(' . (int) $counts[ $v ] . ')</span></a></li>';
+	}
+	echo '</ul>';
 	?>
-	<table class="wp-list-table widefat fixed striped" style="margin-top:12px">
-		<thead><tr><th style="width:90px">Status</th><th>Name</th><th style="width:60px">Type</th><th style="width:200px">Runs</th><th style="width:150px">Modified</th><th style="width:140px"></th></tr></thead>
-		<tbody>
-		<?php if ( ! $all ) : ?>
-			<tr><td colspan="6">No snippets yet. Use <strong>Add snippet</strong>.</td></tr>
-		<?php endif; ?>
-		<?php foreach ( $all as $id => $raw ) :
-			$s    = weavit_snippet_normalise( $raw );
-			$tog  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_toggle&id=' . rawurlencode( $id ) ), 'weavit_snippet_toggle_' . $id );
-			$del  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_delete&id=' . rawurlencode( $id ) ), 'weavit_snippet_delete_' . $id );
-			$edit = weavit_snippets_url( array( 'tab' => 'edit', 'id' => $id ) );
-			$skip = $s['active'] && weavit_snippet_has_conditions( $s ) && ! weavit_snippets_type_on( 'conditions' );
-			$off  = $s['active'] && ! weavit_snippets_type_on( $s['type'] );
-			?>
-			<tr>
-				<td><a href="<?php echo esc_url( $tog ); ?>" class="button button-small"><?php echo $s['active'] ? '● On' : '○ Off'; ?></a></td>
-				<td>
-					<strong><a href="<?php echo esc_url( $edit ); ?>"><?php echo esc_html( $s['name'] ); ?></a></strong>
-					<?php if ( '' !== $s['desc'] ) : ?><br><span class="description"><?php echo esc_html( wp_trim_words( $s['desc'], 18 ) ); ?></span><?php endif; ?>
-					<?php if ( '' !== $s['error'] ) : ?><br><span style="color:#b32d2e"><?php echo esc_html( $s['error'] ); ?></span><?php endif; ?>
-					<?php if ( ! empty( $s['source'] ) ) : ?><br><span class="description">Imported from Code Snippets #<?php echo (int) substr( $s['source'], 14 ); ?><?php echo $s['was_active'] ? ' (it was on there)' : ''; ?></span><?php endif; ?>
-					<?php if ( weavit_snippet_original_running( $s, $status ) ) : ?><br><span style="color:#b32d2e"><?php echo $s['active'] ? 'The original is also still on in Code Snippets, so this runs twice. Switch the original off.' : 'The original is still on in Code Snippets. Switch it off there before switching this one on.'; ?></span><?php endif; ?>
-					<?php if ( $skip ) : ?><br><span style="color:#b32d2e">Skipped: it has Conditions and the Conditions type is off.</span><?php endif; ?>
-					<?php if ( $off ) : ?><br><span style="color:#b32d2e">Not running: the <?php echo esc_html( strtoupper( $s['type'] ) ); ?> type is switched off in Settings.</span><?php endif; ?>
-				</td>
-				<td><?php echo esc_html( strtoupper( $s['type'] ) ); ?></td>
-				<td><?php
-				if ( 'php' === $s['type'] ) {
-					echo esc_html( ucfirst( $s['scope'] ) . ' · ' . weavit_snippet_hook_label( weavit_snippet_hook( $s ) ) );
-				} else {
-					$pl = weavit_snippet_places( $s['type'] );
-					echo esc_html( ucfirst( $s['scope'] ) . ' · ' . ( $pl[ $s['place'] ] ?? '' ) );
-					if ( 'html' === $s['type'] && 'shortcode' === $s['place'] ) {
-						echo '<br><code>[weavit_snippet id="' . esc_html( $id ) . '"]</code>';
+	<form method="get" style="clear:both;margin:8px 0">
+		<input type="hidden" name="page" value="weavit-snippets">
+		<input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
+		<input type="search" name="s" value="<?php echo esc_attr( $q ); ?>" placeholder="Search name, description, code, tags">
+		<select name="type"><option value="">All types</option>
+			<?php foreach ( array( 'php', 'html', 'css', 'js' ) as $t ) : ?><option value="<?php echo esc_attr( $t ); ?>" <?php selected( $ftype, $t ); ?>><?php echo esc_html( strtoupper( $t ) ); ?></option><?php endforeach; ?>
+		</select>
+		<select name="tag"><option value="">All tags</option>
+			<?php foreach ( $tags as $t ) : ?><option value="<?php echo esc_attr( $t ); ?>" <?php selected( strtolower( $ftag ), strtolower( $t ) ); ?>><?php echo esc_html( $t ); ?></option><?php endforeach; ?>
+		</select>
+		<select name="orderby">
+			<?php foreach ( array( 'name' => 'Sort: name', 'priority' => 'Sort: priority', 'type' => 'Sort: type', 'modified' => 'Sort: modified', 'status' => 'Sort: status' ) as $v => $l ) : ?><option value="<?php echo esc_attr( $v ); ?>" <?php selected( $orderby, $v ); ?>><?php echo esc_html( $l ); ?></option><?php endforeach; ?>
+		</select>
+		<select name="order"><option value="asc" <?php selected( $order, 'asc' ); ?>>Ascending</option><option value="desc" <?php selected( $order, 'desc' ); ?>>Descending</option></select>
+		<button class="button">Filter</button>
+	</form>
+	<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+		<?php wp_nonce_field( 'weavit_snippets_bulk' ); ?>
+		<input type="hidden" name="action" value="weavit_snippets_bulk">
+		<select name="bulk">
+			<option value="">Bulk actions</option>
+			<?php if ( 'trash' === $view ) : ?>
+				<option value="restore">Restore</option><option value="delete">Delete permanently</option>
+			<?php else : ?>
+				<option value="activate">Switch on</option><option value="deactivate">Switch off</option><option value="export">Export</option><option value="trash">Move to trash</option>
+			<?php endif; ?>
+		</select>
+		<button class="button">Apply</button>
+		<table class="wp-list-table widefat fixed striped" style="margin-top:8px">
+			<thead><tr><td class="check-column"><input type="checkbox" id="weavit-sn-all"></td><th style="width:90px">Status</th><th>Name</th><th style="width:60px">Type</th><th style="width:190px">Runs</th><th style="width:60px">Priority</th><th style="width:130px">Modified</th><th style="width:210px"></th></tr></thead>
+			<tbody>
+			<?php if ( ! $rows ) : ?>
+				<tr><td colspan="8"><?php echo 'trash' === $view ? 'The trash is empty.' : 'No snippets match. Use <strong>Add snippet</strong>, or Import / Export.'; ?></td></tr>
+			<?php endif; ?>
+			<?php foreach ( $rows as $s ) :
+				$id   = $s['id'];
+				$tog  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_toggle&id=' . rawurlencode( $id ) ), 'weavit_snippet_toggle_' . $id );
+				$trs  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_trash&id=' . rawurlencode( $id ) ), 'weavit_snippet_trash_' . $id );
+				$res  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_restore&id=' . rawurlencode( $id ) ), 'weavit_snippet_restore_' . $id );
+				$dup  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_duplicate&id=' . rawurlencode( $id ) ), 'weavit_snippet_duplicate_' . $id );
+				$del  = wp_nonce_url( admin_url( 'admin-post.php?action=weavit_snippet_delete&id=' . rawurlencode( $id ) ), 'weavit_snippet_delete_' . $id );
+				$edit = weavit_snippets_url( array( 'tab' => 'edit', 'id' => $id ) );
+				$skip = $s['active'] && weavit_snippet_has_conditions( $s ) && ! weavit_snippets_type_on( 'conditions' );
+				$off  = $s['active'] && ! weavit_snippets_type_on( $s['type'] );
+				?>
+				<tr>
+					<th class="check-column"><input type="checkbox" name="ids[]" value="<?php echo esc_attr( $id ); ?>" class="weavit-sn-row"></th>
+					<td><?php if ( $s['trashed'] ) : ?><span class="description">Trash</span><?php else : ?><a href="<?php echo esc_url( $tog ); ?>" class="button button-small"><?php echo $s['active'] ? '● On' : '○ Off'; ?></a><?php endif; ?></td>
+					<td>
+						<strong><a href="<?php echo esc_url( $edit ); ?>"><?php echo esc_html( $s['name'] ); ?></a></strong>
+						<?php foreach ( $s['tags'] as $t ) : ?> <a class="description" style="border:1px solid #c3c4c7;border-radius:3px;padding:0 5px;text-decoration:none" href="<?php echo esc_url( weavit_snippets_url( array( 'view' => $view, 'tag' => $t ) ) ); ?>"><?php echo esc_html( $t ); ?></a><?php endforeach; ?>
+						<?php if ( '' !== $s['desc'] ) : ?><br><span class="description"><?php echo esc_html( wp_trim_words( $s['desc'], 18 ) ); ?></span><?php endif; ?>
+						<?php if ( '' !== $s['error'] ) : ?><br><span style="color:#b32d2e"><?php echo esc_html( $s['error'] ); ?></span><?php endif; ?>
+						<?php if ( ! empty( $s['source'] ) ) : ?><br><span class="description">Imported from Code Snippets #<?php echo (int) substr( $s['source'], 14 ); ?><?php echo $s['was_active'] ? ' (it was on there)' : ''; ?></span><?php endif; ?>
+						<?php if ( ! $s['trashed'] && weavit_snippet_original_running( $s, $status ) ) : ?><br><span style="color:#b32d2e"><?php echo $s['active'] ? 'The original is also still on in Code Snippets, so this runs twice. Switch the original off.' : 'The original is still on in Code Snippets. Switch it off there before switching this one on.'; ?></span><?php endif; ?>
+						<?php if ( $skip ) : ?><br><span style="color:#b32d2e">Skipped: it has Conditions and the Conditions type is off.</span><?php endif; ?>
+						<?php if ( $off ) : ?><br><span style="color:#b32d2e">Not running: the <?php echo esc_html( strtoupper( $s['type'] ) ); ?> type is switched off in Settings.</span><?php endif; ?>
+					</td>
+					<td><?php echo esc_html( strtoupper( $s['type'] ) ); ?></td>
+					<td><?php
+					if ( 'php' === $s['type'] ) {
+						echo esc_html( ucfirst( $s['scope'] ) . ' · ' . weavit_snippet_hook_label( weavit_snippet_hook( $s ) ) );
+					} else {
+						$pl = weavit_snippet_places( $s['type'] );
+						echo esc_html( ucfirst( $s['scope'] ) . ' · ' . ( $pl[ $s['place'] ] ?? '' ) );
+						if ( 'html' === $s['type'] && 'shortcode' === $s['place'] ) {
+							echo '<br><code>[weavit_snippet id="' . esc_html( $id ) . '"]</code>';
+						}
 					}
-				}
-				?></td>
-				<td><?php echo $s['modified'] ? esc_html( human_time_diff( $s['modified'] ) . ' ago' ) : '—'; ?></td>
-				<td><a href="<?php echo esc_url( $edit ); ?>">Edit</a> · <a href="<?php echo esc_url( $del ); ?>" onclick="return confirm('Delete this snippet for good?');">Delete</a></td>
-			</tr>
-		<?php endforeach; ?>
-		</tbody>
-	</table>
+					?></td>
+					<td><?php echo (int) $s['priority']; ?></td>
+					<td><?php echo $s['modified'] ? esc_html( human_time_diff( $s['modified'] ) . ' ago' ) : '—'; ?></td>
+					<td>
+						<?php if ( $s['trashed'] ) : ?>
+							<a href="<?php echo esc_url( $res ); ?>">Restore</a> · <a href="<?php echo esc_url( $del ); ?>" onclick="return confirm('Delete this snippet for good? This cannot be undone.');">Delete permanently</a>
+						<?php else : ?>
+							<a href="<?php echo esc_url( $edit ); ?>">Edit</a> · <a href="<?php echo esc_url( $dup ); ?>">Duplicate</a> · <a href="<?php echo esc_url( $trs ); ?>">Trash</a>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
+		</table>
+	</form>
+	<script>document.getElementById('weavit-sn-all').addEventListener('change',function(e){document.querySelectorAll('.weavit-sn-row').forEach(function(c){c.checked=e.target.checked;});});</script>
 	<?php
+}
+
+function weavit_snippets_render_stats() {
+	$by_type = array( 'php' => 0, 'html' => 0, 'css' => 0, 'js' => 0 );
+	$by_run  = array();
+	$tags    = array();
+	$total   = 0;
+	$active  = 0;
+	$trash   = 0;
+	$with_cond = 0;
+	foreach ( weavit_snippets_sorted() as $s ) {
+		if ( $s['trashed'] ) {
+			$trash++;
+			continue;
+		}
+		$total++;
+		$active += $s['active'] ? 1 : 0;
+		$by_type[ $s['type'] ]++;
+		$label = ( 'php' === $s['type'] ) ? ucfirst( $s['scope'] ) : ucfirst( $s['scope'] ) . ' · ' . ( weavit_snippet_places( $s['type'] )[ $s['place'] ] ?? '' );
+		$by_run[ $label ] = ( $by_run[ $label ] ?? 0 ) + 1;
+		foreach ( $s['tags'] as $t ) {
+			$tags[ $t ] = ( $tags[ $t ] ?? 0 ) + 1;
+		}
+		$with_cond += weavit_snippet_has_conditions( $s ) ? 1 : 0;
+	}
+	arsort( $by_run );
+	arsort( $tags );
+	$bars = function ( $title, $data ) use ( $total ) {
+		echo '<div style="flex:1 1 300px;background:#fff;border:1px solid #c3c4c7;padding:12px 16px"><h3 style="margin-top:0">' . esc_html( $title ) . '</h3>';
+		if ( ! $data ) {
+			echo '<p class="description">None yet.</p>';
+		}
+		foreach ( $data as $label => $n ) {
+			$w = $total ? round( 100 * $n / $total ) : 0;
+			echo '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="width:140px;font-size:12px">' . esc_html( $label ) . '</span><span style="flex:1;background:#f0f0f1;height:10px"><span style="display:block;width:' . (int) $w . '%;background:#2271b1;height:10px"></span></span><span style="width:28px;text-align:right;font-size:12px">' . (int) $n . '</span></div>';
+		}
+		echo '</div>';
+	};
+	echo '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">';
+	echo '<div style="flex:1 1 200px;background:#fff;border:1px solid #c3c4c7;padding:12px 16px;text-align:center"><div style="font-size:48px;line-height:1.1">' . (int) $total . '</div><div class="description">Total snippets</div><div class="description">' . (int) $active . ' active · ' . (int) ( $total - $active ) . ' inactive · ' . (int) $trash . ' in trash</div></div>';
+	$bars( 'Snippet type', array_map( 'intval', $by_type ) );
+	$bars( 'Where they run', $by_run );
+	$bars( 'Using conditions', array( 'With conditions' => $with_cond, 'Without' => $total - $with_cond ) );
+	$bars( 'Tags', $tags );
+	echo '</div>';
 }
 
 function weavit_snippets_render_settings() {
@@ -997,6 +1497,8 @@ function weavit_snippets_render_edit() {
 					<?php endforeach; ?>
 				</select>
 			</td></tr>
+			<tr><th><label for="priority">Priority</label></th><td><input id="priority" name="priority" type="number" min="-1000" max="1000" class="small-text" value="<?php echo (int) $s['priority']; ?>"><p class="description">Lower numbers run and print first. Default 10. Snippets with the same number keep the order they were added.</p></td></tr>
+			<tr><th><label for="tags">Tags</label></th><td><input id="tags" name="tags" class="regular-text" value="<?php echo esc_attr( implode( ', ', $s['tags'] ) ); ?>"><p class="description">Separated by commas. Used to filter the list.</p></td></tr>
 		</table>
 		<h2>Conditions</h2>
 		<?php if ( ! $cond_on ) : ?>
