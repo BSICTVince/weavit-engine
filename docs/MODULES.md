@@ -82,7 +82,7 @@ Starter sites: Bookkeeping On The Go (`bootg`) and About Business Bookkeeping (`
 Bump `Version:` and `WEAVIT_ENGINE_VERSION` in `weavit-engine.php`, commit on `main`, then `git tag vX.Y.Z` and push the
 branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag-based).
 
-## Snippets (`inc/snippets.php`, phases 1 and 2)
+## Snippets (`inc/snippets.php`)
 
 - Weavit > Snippets. The module is **off by default**. Under **Settings**, each type (PHP, HTML, CSS, JS, Conditions) has its own
   switch, all off until ticked.
@@ -110,4 +110,16 @@ branch and tag. Sites pick the update up from GitHub (Plugin Update Checker, tag
   - Changing a snippet's code or type switches it off until you turn it on again. A snippet whose type is switched off in Settings is
     shown as "Not running" on the list.
   - Only PHP is syntax-checked; HTML, CSS and JS only have to be non-empty.
-- Coming next (phase 3): an importer for the Code Snippets plugin.
+- **Import from Code Snippets (phase 3):** when the Code Snippets table exists, an **Import from Code Snippets** tab appears.
+  - It lists every snippet with what it becomes. Scopes map as: global, admin, front-end -> PHP; head-content, footer-content -> HTML head/footer;
+    content -> HTML shortcode (pages using `[code_snippet id=N]` must change to `[weavit_snippet id=...]`; the notes say which);
+    admin-css, site-css -> CSS; site-head-js, site-footer-js -> JS. Trashed and single-use snippets and unknown scopes are not imported.
+  - **Every imported snippet starts switched off**, even if it was on. Nothing is changed or removed in Code Snippets. Importing again skips
+    what was already imported. A snippet that fails its syntax check is imported flagged, and cannot be switched on.
+  - **Nothing runs twice:** while the Code Snippets plugin is running and the original is still on, the imported copy cannot be switched on
+    (message: switch the original off first). Imported snippets show "Imported from Code Snippets #N" on the list.
+  - Moving over: import, switch on the types you need, then for each snippet switch the original off in Code Snippets, switch the copy on here,
+    and check the site. Deactivate Code Snippets last.
+- Snippets run at the very start of each stage (priority 1, like Code Snippets), so a snippet that adds a hook at the default priority still fires.
+- `?weavit-snippets=off` now also works for early snippets (it reads the signed-in cookie directly) and is still ignored unless the visitor is a
+  signed-in administrator.
