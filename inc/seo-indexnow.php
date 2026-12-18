@@ -272,6 +272,39 @@ function weavit_indexnow_row_action( $actions, $post ) {
 add_filter( 'post_row_actions', 'weavit_indexnow_row_action', 10, 2 );
 add_filter( 'page_row_actions', 'weavit_indexnow_row_action', 10, 2 );
 
+/** Bulk action on every list screen of the sitemap post types: tick the rows, choose "IndexNow: Submit Pages". */
+add_action( 'admin_init', function () {
+	foreach ( weavit_indexnow_post_types() as $type ) {
+		add_filter( 'bulk_actions-edit-' . $type, function ( $actions ) {
+			if ( weavit_indexnow_enabled() ) {
+				$actions['weavit_indexnow'] = 'IndexNow: Submit Pages';
+			}
+			return $actions;
+		} );
+		add_filter( 'handle_bulk_actions-edit-' . $type, function ( $redirect, $action, $ids ) {
+			if ( 'weavit_indexnow' !== $action ) {
+				return $redirect;
+			}
+			$urls    = array();
+			$skipped = 0;
+			foreach ( (array) $ids as $id ) {
+				$post = get_post( (int) $id );
+				if ( ! $post || 'publish' !== $post->post_status || '' !== $post->post_password || get_post_meta( $post->ID, 'seo_noindex', true ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+					$skipped++; // Drafts, scheduled, private, password-protected and noindex pages are not sent.
+					continue;
+				}
+				$urls[] = get_permalink( $post );
+			}
+			$result = $urls ? weavit_indexnow_submit( $urls, 'bulk' ) : array( 'code' => 0, 'message' => 'No live pages were selected. Only published pages can be sent.', 'count' => 0 );
+			if ( $skipped && $urls ) {
+				$result['message'] .= sprintf( ' (%d skipped: not published, protected or set to noindex.)', $skipped );
+			}
+			set_transient( 'weavit_indexnow_flash_' . get_current_user_id(), $result, 60 );
+			return $redirect;
+		}, 10, 3 );
+	}
+} );
+
 function weavit_indexnow_redirect_result( $result, $back ) {
 	set_transient( 'weavit_indexnow_flash_' . get_current_user_id(), $result, 60 );
 	wp_safe_redirect( $back );
