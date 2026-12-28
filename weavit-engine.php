@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Weavit Engine
  * Plugin URI: https://vinceorodazo.com
- * Description: Core reusable engine — custom post types, meta boxes, SEO fields, native SMTP, Site Options, and a custom Forms engine (builder, entries, notifications) — that Weavit-built themes are built on top of. No page builder, no ACF.
- * Version: 0.1.75
+ * Description: Core reusable engine — custom post types, SEO, SMTP, Site Options, Forms, calculators and optional custom fields (Weavit Fields) for Weavit-built themes. Every feature is a module you can switch on or off.
+ * Version: 0.1.76
  * Requires at least: 6.5
  * Requires PHP: 8.0
  * Author: Weavit | Vince O. Dazo
@@ -16,18 +16,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WEAVIT_ENGINE_VERSION', '0.1.75' );
+define( 'WEAVIT_ENGINE_VERSION', '0.1.76' );
 define( 'WEAVIT_ENGINE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WEAVIT_ENGINE_URI', plugin_dir_url( __FILE__ ) );
 
 require_once WEAVIT_ENGINE_DIR . 'inc/github-installer.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/admin-menu.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/fields-loader.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/cpts.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/meta-boxes.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/editor-panel.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/classic-editor.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/components.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/testimonial-embeds.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/calculators.php';
+require_once WEAVIT_ENGINE_DIR . 'inc/calculators-desk.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/downloads.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/topics-catalog.php';
 require_once WEAVIT_ENGINE_DIR . 'inc/menu-groups.php';

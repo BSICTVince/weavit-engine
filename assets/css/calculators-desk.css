@@ -1,0 +1,71 @@
+:where(.weavit-desk) { --purple:#4B196F; --magenta:#A80C7A; --lilac:#F4EEF8; --gold:#F5B301; --ink:#3A3B3D; color:var(--ink); line-height:1.65; }
+.weavit-desk *, .weavit-desk *::before, .weavit-desk *::after { box-sizing:border-box; }
+:where(.weavit-desk .btn) { display:inline-block; border:0; border-radius:999px; background:var(--magenta); color:#fff; padding:.8rem 1.6rem; font:700 .95rem/1.4 inherit; text-decoration:none; cursor:pointer; }
+.weavit-desk .tk-hp { position:absolute; left:-9999px; }
+/* ===== Calculators: desk calculator and paper tape ===== */
+.weavit-desk .calc-hero { padding-top:9.4rem; }
+.weavit-desk .calc-how { list-style:none; margin:0 0 2rem; padding:0; display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); }
+.weavit-desk .calc-how li { display:flex; gap:.75rem; align-items:center; background:var(--lilac); border-radius:1rem; padding:.8rem 1rem; }
+.weavit-desk .calc-how b { flex:none; width:2rem; height:2rem; border-radius:50%; background:var(--purple); color:#fff; display:grid; place-content:center; }
+.weavit-desk .calc-how kbd { border:1px solid #d9c3e6; border-bottom-width:3px; border-radius:.35rem; padding:0 .4rem; background:#fff; }
+.weavit-desk .calc-picker > p { margin:1rem 0 .5rem; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--magenta); }
+.weavit-desk .calc-picker > div { display:flex; flex-wrap:wrap; gap:.5rem; }
+.weavit-desk .calc-picker button { flex:1 1 11rem; max-width:17rem; text-align:left; display:grid; gap:.15rem; padding:.65rem .9rem; border:2px solid #e6dcee; border-radius:.9rem; background:#fff; cursor:pointer; color:var(--ink); transition:transform .2s, border-color .2s; }
+.weavit-desk .calc-picker button:hover { transform:translateY(-2px); border-color:var(--magenta); }
+.weavit-desk .calc-picker button small { font-size:.75rem; color:#6b7280; }
+.weavit-desk .calc-picker button[aria-selected=true] { background:var(--purple); border-color:var(--purple); color:#fff; }
+.weavit-desk .calc-picker button[aria-selected=true] small { color:#e9d9f3; }
+.weavit-desk .calc-desk { margin-top:2rem; display:grid; gap:2rem; justify-content:center; grid-template-columns:minmax(0,24rem); padding:2rem 1rem; border-radius:1.5rem; background:linear-gradient(160deg,#f4eef8,#e7dcf0); }
+@media (min-width:860px) { .weavit-desk .calc-desk { grid-template-columns:24rem minmax(0,24rem); align-items:start; } }
+.weavit-desk .calc-machine { scroll-margin:8rem; padding:1.25rem; border-radius:1.75rem; background:linear-gradient(165deg,#4a2a63 0%,#2c0f42 55%,#1d0a2c 100%); box-shadow:inset 0 2px 1px rgba(255,255,255,.25), inset 0 -6px 10px rgba(0,0,0,.45), 0 30px 45px -18px rgba(44,15,66,.65); }
+.weavit-desk .calc-machine:focus-visible { outline:3px solid #F5B301; outline-offset:3px; }
+.weavit-desk .calc-brand { display:flex; justify-content:space-between; align-items:center; color:#d8c7e6; font-size:.7rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; margin-bottom:.75rem; }
+.weavit-desk .calc-brand i { width:5.5rem; height:1.5rem; border-radius:.25rem; border:2px solid #170720; background:repeating-linear-gradient(90deg,#3b3140 0 1.3rem,#5b4d63 1.3rem 1.4rem); }
+.weavit-desk .calc-lcd { min-height:9.5rem; display:flex; flex-direction:column; border-radius:.7rem; padding:.7rem .9rem; background:linear-gradient(#c3d2b4,#d3e0c5); color:#1c2a17; box-shadow:inset 0 4px 10px rgba(0,0,0,.35); border:4px solid #170720; }
+.weavit-desk .calc-lcd small { font-size:.7rem; opacity:.75; }
+.weavit-desk .calc-prompt { margin:.2rem 0; font-weight:700; line-height:1.25; }
+.weavit-desk .calc-screen { margin-top:auto; text-align:right; font:700 2.2rem/1.2 ui-monospace,Consolas,monospace; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.weavit-desk .calc-screen.is-example { opacity:.4; }
+.weavit-desk .calc-choice { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-top:.9rem; }
+.weavit-desk .calc-choice[hidden] { display:none; }
+.weavit-desk .calc-keys { display:grid; grid-template-columns:repeat(4,1fr); gap:.65rem; margin-top:.9rem; }
+.weavit-desk .calc-keys.is-waiting { opacity:.35; }
+.weavit-desk .calc-keys button, .weavit-desk .calc-choice button { height:3.4rem; border:0; border-radius:.75rem; font:700 1.3rem system-ui; cursor:pointer; color:#2c0f42; background:linear-gradient(#fff,#e6e0ea); box-shadow:0 5px 0 #a99bb5, 0 8px 10px rgba(0,0,0,.35); }
+.weavit-desk .calc-choice button { font-size:1rem; background:linear-gradient(#ffd75e,#F5B301); box-shadow:0 5px 0 #a87b00; }
+.weavit-desk .calc-keys button.fn { background:linear-gradient(#8a6aa3,#6c4a86); color:#fff; box-shadow:0 5px 0 #3f2455, 0 8px 10px rgba(0,0,0,.35); }
+.weavit-desk .calc-keys button.go { background:linear-gradient(#d61c96,#a80c7a); color:#fff; box-shadow:0 5px 0 #6d0750, 0 8px 10px rgba(0,0,0,.35); }
+.weavit-desk .calc-keys button:active, .weavit-desk .calc-keys button.is-down, .weavit-desk .calc-choice button:active { transform:translateY(4px); box-shadow:0 1px 0 #6b5b78; }
+.weavit-desk .calc-printer { height:1.4rem; border-radius:.7rem; background:linear-gradient(#4a2a63,#1d0a2c); position:relative; z-index:1; box-shadow:0 6px 10px -4px rgba(0,0,0,.4); }
+.weavit-desk .calc-printer::after { content:""; position:absolute; left:1rem; right:1rem; bottom:.35rem; height:.3rem; border-radius:1rem; background:#0d0414; }
+.weavit-desk .calc-tape { margin:-.45rem 1.25rem 0; min-height:14rem; max-height:30rem; overflow-y:auto; padding:1.25rem 1rem 1.75rem; background:#fffdf8; font:.85rem/1.4 ui-monospace,Consolas,monospace; color:#2b2b2b; box-shadow:0 18px 30px -16px rgba(44,15,66,.5);
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 100%; mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 100%; }
+.weavit-desk .calc-tape p { margin:0 0 .4rem; display:flex; justify-content:space-between; gap:.75rem; }
+.weavit-desk .calc-tape b { text-align:right; }
+.weavit-desk .calc-tape .head { justify-content:center; font-weight:700; border-bottom:1px dashed #999; padding-bottom:.5rem; }
+.weavit-desk .calc-tape .rule { border-top:1px dashed #999; margin:.6rem 0; }
+.weavit-desk .calc-tape .total { font-size:1rem; font-weight:700; color:var(--purple); }
+.weavit-desk .calc-tape .note b { font:400 .8rem/1.5 system-ui; text-align:left; margin-top:.5rem; }
+.weavit-desk .calc-actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin:1.5rem 0 .5rem; }
+.weavit-desk .calc-again { border:2px solid var(--purple); background:none; color:var(--purple); border-radius:999px; padding:.65rem 1.2rem; font-weight:700; cursor:pointer; }
+.weavit-desk .calc-small { font-size:.8rem; color:#6b7280; }
+.weavit-desk #templates { scroll-margin-top:7rem; }
+.weavit-desk .tk-grid { display:grid; gap:1.25rem; margin-top:2rem; grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)); }
+.weavit-desk .tk { display:flex; flex-direction:column; background:#fff; border:1px solid #e6dcee; border-top:4px solid #1f7a44; border-radius:1.25rem; padding:1.25rem; }
+.weavit-desk .tk h3 { margin:0; color:var(--purple); font-size:1.15rem; }
+.weavit-desk .tk p { margin:.35rem 0; font-size:.9rem; }
+.weavit-desk .tk ul { margin:.5rem 0 1rem; padding-left:1.1rem; font-size:.85rem; color:#4b5563; }
+.weavit-desk .tk .btn { margin-top:auto; text-align:center; }
+.weavit-desk .tk-gate { width:min(28rem,92vw); border:0; border-radius:1.25rem; padding:1.5rem; box-shadow:0 30px 60px -20px rgba(44,15,66,.6); }
+.weavit-desk .tk-gate::backdrop { background:rgba(29,10,44,.65); }
+.weavit-desk .tk-gate form { display:grid; gap:.75rem; position:relative; }
+.weavit-desk .tk-gate h3, .weavit-desk .tk-gate p { margin:0; }
+.weavit-desk .tk-gate h3 { color:var(--purple); padding-right:2rem; }
+.weavit-desk .tk-gate label { display:grid; gap:.3rem; font-weight:600; font-size:.85rem; }
+.weavit-desk .tk-gate input[type=text], .weavit-desk .tk-gate input[type=email] { padding:.65rem .8rem; border:2px solid #d9c3e6; border-radius:.6rem; font-size:1rem; }
+.weavit-desk .tk-gate .tk-check { display:flex; gap:.5rem; align-items:flex-start; font-weight:400; }
+.weavit-desk .tk-error { color:#b3124f; font-size:.85rem; }
+.weavit-desk .tk-x { position:absolute; top:-.5rem; right:-.5rem; border:0; background:none; font-size:1.6rem; cursor:pointer; color:var(--purple); }
+.weavit-desk .calc-tape { max-height:none; }
+.weavit-desk .calc-tape .step { display:block; }
+.weavit-desk .calc-tape .step span { display:block; font-weight:700; }
+.weavit-desk .calc-tape .step b { display:block; text-align:left; font-weight:400; }
