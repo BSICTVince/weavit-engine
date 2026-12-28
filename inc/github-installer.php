@@ -11,6 +11,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** Adds the read-only token (WEAVIT_GITHUB_TOKEN in wp-config.php) to requests for our own repos, so private ones work too. */
+add_filter( 'http_request_args', function ( $args, $url ) {
+	if ( defined( 'WEAVIT_GITHUB_TOKEN' ) && WEAVIT_GITHUB_TOKEN && 0 === strpos( $url, 'https://api.github.com/repos/BSICTVince/' ) && empty( $args['headers']['Authorization'] ) ) {
+		$args['headers']                  = (array) ( $args['headers'] ?? array() );
+		$args['headers']['Authorization'] = 'Bearer ' . WEAVIT_GITHUB_TOKEN;
+	}
+	return $args;
+}, 10, 2 );
+
 /** Highest version-numbered git tag for an "owner/repo" GitHub repo, e.g. "v0.1.36". */
 function weavit_github_latest_tag( $repo ) {
 	$response = wp_remote_get( "https://api.github.com/repos/{$repo}/tags?per_page=100", array(
