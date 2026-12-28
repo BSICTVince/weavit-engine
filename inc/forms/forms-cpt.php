@@ -128,7 +128,7 @@ function bootg_save_form_settings( $form_id, $settings ) {
 		'notify_email'    => sanitize_email( $settings['notify_email'] ?? '' ),
 		'success_message' => sanitize_text_field( $settings['success_message'] ?? '' ) ?: 'Thanks — your submission has been received.',
 		'submit_label'    => sanitize_text_field( $settings['submit_label'] ?? '' ) ?: 'Submit',
-		'anim_entrance'   => in_array( $settings['anim_entrance'] ?? 'none', array( 'none', 'fade-up', 'stagger' ), true ) ? $settings['anim_entrance'] : 'none',
+		'anim_entrance'   => in_array( $settings['anim_entrance'] ?? 'none', array( 'none', 'fade-up', 'stagger' ), true ) ? ( $settings['anim_entrance'] ?? 'none' ) : 'none',
 		'anim_invalid'    => ! empty( $settings['anim_invalid'] ),
 		'anim_success'    => ! empty( $settings['anim_success'] ),
 	) );

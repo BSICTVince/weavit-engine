@@ -26,6 +26,9 @@ something a live site uses. Modules that change what the public or outside tools
 | **Analytics** | off | Google Tag Manager container (Weavit > Analytics), `weavitTrack()` helper, and a `form_submit_success` event (form_id, form_name) after every successful form. Skips local/staging sites and signed-in editors |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
 | **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (PHP, HTML, CSS, JS and Conditions). See below |
+| **Weavit Fields** | off | Custom fields with repeaters and flexible content, like ACF PRO. Menu: Weavit > Weavit Fields. Stands aside if ACF is active. See `TECHNICAL.md` |
+| **Classic Editor** | off | Classic editor instead of the block editor. The Weavit fields move to a box under the text |
+| **Opening Hours** | on | Weekly opening hours and closure periods, in Weavit > Opening Hours |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 
 ## Draft Preview Links (`inc/public-preview.php`, since 0.1.60)
@@ -73,7 +76,7 @@ something a live site uses. Modules that change what the public or outside tools
 - Every card must show the author name and link back to Google.
 - Need all reviews, not 5? That needs the Business Profile API (access approval from Google); not built.
 
-Starter sites: Bookkeeping On The Go (`bootg`) and About Business Bookkeeping (`abb`) share this one plugin. Each is a catalog entry in `weavit_starter_site_catalog()` (admin-menu.php) plus a theme that adds its steps through `weavit_starter_sites`.
+Starter sites: Bookkeeping On The Go (`bootg`), BOTG GSAP (`botg-gsap`) and About Business Bookkeeping (`abb`) share this one plugin. Each is a catalog entry in `weavit_starter_site_catalog()` (admin-menu.php) plus a theme that adds its steps through `weavit_starter_sites`.
 
 ## Releasing
 

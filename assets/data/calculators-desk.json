@@ -1,0 +1,730 @@
+{
+ "calculators": [
+  {
+   "id": "gst",
+   "group": "Business",
+   "title": "GST",
+   "q": "Add GST to a price, or take it out",
+   "fields": [
+    {
+     "k": "direction",
+     "l": "Add or remove GST?",
+     "u": "choice",
+     "v": "add"
+    },
+    {
+     "k": "amount",
+     "l": "Amount",
+     "u": "$",
+     "v": 100
+    }
+   ],
+   "outputs": [
+    {
+     "k": "gst_amount",
+     "l": "GST (10%)"
+    },
+    {
+     "k": "result",
+     "l": "Result"
+    }
+   ],
+   "file": "gst-calculator.xlsx"
+  },
+  {
+   "id": "break-even",
+   "group": "Business",
+   "title": "Break-even",
+   "q": "How many sales cover your costs?",
+   "fields": [
+    {
+     "k": "fixed_costs",
+     "l": "Fixed costs",
+     "u": "$",
+     "v": 10000
+    },
+    {
+     "k": "price_per_unit",
+     "l": "Selling price per unit",
+     "u": "$",
+     "v": 50
+    },
+    {
+     "k": "variable_cost",
+     "l": "Variable cost per unit",
+     "u": "$",
+     "v": 20
+    }
+   ],
+   "outputs": [
+    {
+     "k": "units",
+     "l": "Units to sell"
+    },
+    {
+     "k": "revenue",
+     "l": "Break-even revenue"
+    }
+   ],
+   "file": "break-even-toolkit.xlsx"
+  },
+  {
+   "id": "product-pricing",
+   "group": "Business",
+   "title": "Product pricing",
+   "q": "What price gives your margin?",
+   "fields": [
+    {
+     "k": "cost_per_unit",
+     "l": "Cost per unit",
+     "u": "$",
+     "v": 25
+    },
+    {
+     "k": "desired_margin_percent",
+     "l": "Desired margin",
+     "u": "%",
+     "v": 35
+    }
+   ],
+   "outputs": [
+    {
+     "k": "selling_price",
+     "l": "Selling price"
+    },
+    {
+     "k": "markup_percent",
+     "l": "Markup on cost (%)"
+    }
+   ],
+   "file": "product-pricing-toolkit.xlsx"
+  },
+  {
+   "id": "discount",
+   "group": "Business",
+   "title": "Discount",
+   "q": "What does a sale do to your margin?",
+   "fields": [
+    {
+     "k": "original_price",
+     "l": "Original price",
+     "u": "$",
+     "v": 100
+    },
+    {
+     "k": "discount_percent",
+     "l": "Discount",
+     "u": "%",
+     "v": 20
+    },
+    {
+     "k": "cost_per_unit",
+     "l": "Cost per unit",
+     "u": "$",
+     "v": 40
+    }
+   ],
+   "outputs": [
+    {
+     "k": "discounted_price",
+     "l": "Discounted price"
+    },
+    {
+     "k": "margin_before",
+     "l": "Margin before (%)"
+    },
+    {
+     "k": "margin_after",
+     "l": "Margin after (%)"
+    }
+   ],
+   "file": "discount-calculator.xlsx"
+  },
+  {
+   "id": "gross-profit-break-even",
+   "group": "Business",
+   "title": "Gross profit break-even",
+   "q": "Revenue needed at your margin",
+   "fields": [
+    {
+     "k": "fixed_costs",
+     "l": "Fixed costs",
+     "u": "$",
+     "v": 15000
+    },
+    {
+     "k": "gross_margin_percent",
+     "l": "Gross margin",
+     "u": "%",
+     "v": 40
+    }
+   ],
+   "outputs": [
+    {
+     "k": "revenue",
+     "l": "Break-even revenue"
+    }
+   ],
+   "file": "gross-profit-break-even-calculator.xlsx"
+  },
+  {
+   "id": "profit-improvement",
+   "group": "Business",
+   "title": "Profit improvement",
+   "q": "What small changes add up to",
+   "fields": [
+    {
+     "k": "current_revenue",
+     "l": "Yearly revenue now",
+     "u": "$",
+     "v": 200000
+    },
+    {
+     "k": "current_costs",
+     "l": "Yearly costs now",
+     "u": "$",
+     "v": 160000
+    },
+    {
+     "k": "price_increase_percent",
+     "l": "Price increase",
+     "u": "%",
+     "v": 5
+    },
+    {
+     "k": "cost_reduction_percent",
+     "l": "Cost reduction",
+     "u": "%",
+     "v": 3
+    },
+    {
+     "k": "volume_increase_percent",
+     "l": "Volume increase",
+     "u": "%",
+     "v": 2
+    }
+   ],
+   "outputs": [
+    {
+     "k": "current_profit",
+     "l": "Profit now"
+    },
+    {
+     "k": "new_profit",
+     "l": "Projected profit"
+    },
+    {
+     "k": "profit_change",
+     "l": "Change in profit"
+    }
+   ],
+   "file": "profit-improvement-toolkit.xlsx"
+  },
+  {
+   "id": "start-up-costs",
+   "group": "Business",
+   "title": "Start-up costs",
+   "q": "What will it cost to open?",
+   "fields": [
+    {
+     "k": "equipment",
+     "l": "Equipment",
+     "u": "$",
+     "v": 5000
+    },
+    {
+     "k": "inventory",
+     "l": "Inventory",
+     "u": "$",
+     "v": 8000
+    },
+    {
+     "k": "licensing",
+     "l": "Licensing and registration",
+     "u": "$",
+     "v": 1500
+    },
+    {
+     "k": "marketing",
+     "l": "Marketing and branding",
+     "u": "$",
+     "v": 3000
+    },
+    {
+     "k": "working_capital",
+     "l": "Working capital",
+     "u": "$",
+     "v": 10000
+    },
+    {
+     "k": "other",
+     "l": "Other costs",
+     "u": "$",
+     "v": 2000
+    }
+   ],
+   "outputs": [
+    {
+     "k": "total",
+     "l": "Total start-up cost"
+    }
+   ],
+   "file": "start-up-budget-toolkit.xlsx"
+  },
+  {
+   "id": "burn-rate",
+   "group": "Business",
+   "title": "Burn rate",
+   "q": "How long will your cash last?",
+   "fields": [
+    {
+     "k": "cash_balance",
+     "l": "Cash in the bank",
+     "u": "$",
+     "v": 50000
+    },
+    {
+     "k": "monthly_expenses",
+     "l": "Monthly expenses",
+     "u": "$",
+     "v": 12000
+    },
+    {
+     "k": "monthly_revenue",
+     "l": "Monthly revenue",
+     "u": "$",
+     "v": 4000
+    }
+   ],
+   "outputs": [
+    {
+     "k": "net_burn",
+     "l": "Net burn per month"
+    },
+    {
+     "k": "runway",
+     "l": "Runway (months)"
+    }
+   ],
+   "file": "cash-flow-forecast-toolkit.xlsx"
+  },
+  {
+   "id": "current-ratio",
+   "group": "Business",
+   "title": "Current ratio",
+   "q": "Can you cover short term bills?",
+   "fields": [
+    {
+     "k": "current_assets",
+     "l": "Current assets",
+     "u": "$",
+     "v": 80000
+    },
+    {
+     "k": "current_liabilities",
+     "l": "Current liabilities",
+     "u": "$",
+     "v": 40000
+    }
+   ],
+   "outputs": [
+    {
+     "k": "ratio",
+     "l": "Current ratio"
+    },
+    {
+     "k": "reading",
+     "l": "What this means"
+    }
+   ],
+   "file": "current-ratio-calculator.xlsx"
+  },
+  {
+   "id": "business-value",
+   "group": "Business",
+   "title": "Business value",
+   "q": "A rough value from your profit",
+   "fields": [
+    {
+     "k": "annual_revenue",
+     "l": "Yearly revenue",
+     "u": "$",
+     "v": 300000
+    },
+    {
+     "k": "annual_profit",
+     "l": "Yearly profit to the owner",
+     "u": "$",
+     "v": 60000
+    },
+    {
+     "k": "multiple",
+     "l": "Industry multiple",
+     "u": "x",
+     "v": 3
+    }
+   ],
+   "outputs": [
+    {
+     "k": "value_low",
+     "l": "Low estimate"
+    },
+    {
+     "k": "value_mid",
+     "l": "Estimate"
+    },
+    {
+     "k": "value_high",
+     "l": "High estimate"
+    }
+   ],
+   "file": "business-value-calculator.xlsx"
+  },
+  {
+   "id": "business-loan",
+   "group": "Money",
+   "title": "Business loan",
+   "q": "Monthly repayment and interest",
+   "fields": [
+    {
+     "k": "loan_amount",
+     "l": "Loan amount",
+     "u": "$",
+     "v": 50000
+    },
+    {
+     "k": "interest_rate",
+     "l": "Yearly interest rate",
+     "u": "%",
+     "v": 7.5
+    },
+    {
+     "k": "term_months",
+     "l": "Term in months",
+     "u": "",
+     "v": 36
+    }
+   ],
+   "outputs": [
+    {
+     "k": "monthly_payment",
+     "l": "Monthly payment"
+    },
+    {
+     "k": "total_interest",
+     "l": "Total interest"
+    },
+    {
+     "k": "total_repayment",
+     "l": "Total repayment"
+    }
+   ],
+   "file": "loan-planner-toolkit.xlsx"
+  },
+  {
+   "id": "equipment-loan-lease",
+   "group": "Money",
+   "title": "Loan or lease",
+   "q": "Which costs less for equipment?",
+   "fields": [
+    {
+     "k": "equipment_cost",
+     "l": "Equipment cost",
+     "u": "$",
+     "v": 40000
+    },
+    {
+     "k": "loan_rate",
+     "l": "Loan yearly interest rate",
+     "u": "%",
+     "v": 8
+    },
+    {
+     "k": "loan_term_months",
+     "l": "Loan term in months",
+     "u": "",
+     "v": 48
+    },
+    {
+     "k": "lease_monthly_payment",
+     "l": "Lease payment per month",
+     "u": "$",
+     "v": 950
+    },
+    {
+     "k": "lease_term_months",
+     "l": "Lease term in months",
+     "u": "",
+     "v": 48
+    }
+   ],
+   "outputs": [
+    {
+     "k": "loan_total",
+     "l": "Total loan cost"
+    },
+    {
+     "k": "lease_total",
+     "l": "Total lease cost"
+    },
+    {
+     "k": "verdict",
+     "l": "Cheaper option"
+    }
+   ],
+   "file": "equipment-loan-lease-calculator.xlsx"
+  },
+  {
+   "id": "credit-card-repayment",
+   "group": "Money",
+   "title": "Credit card payoff",
+   "q": "How long to clear the balance?",
+   "fields": [
+    {
+     "k": "balance",
+     "l": "Card balance",
+     "u": "$",
+     "v": 5000
+    },
+    {
+     "k": "apr",
+     "l": "Yearly interest rate",
+     "u": "%",
+     "v": 19.9
+    },
+    {
+     "k": "monthly_payment",
+     "l": "You pay each month",
+     "u": "$",
+     "v": 200
+    }
+   ],
+   "outputs": [
+    {
+     "k": "months",
+     "l": "Months to pay off"
+    },
+    {
+     "k": "total_interest",
+     "l": "Total interest"
+    },
+    {
+     "k": "total_paid",
+     "l": "Total paid"
+    }
+   ],
+   "file": "credit-card-repayment-calculator.xlsx"
+  },
+  {
+   "id": "savings-future-value",
+   "group": "Money",
+   "title": "Savings growth",
+   "q": "What will your savings become?",
+   "fields": [
+    {
+     "k": "initial_deposit",
+     "l": "Starting deposit",
+     "u": "$",
+     "v": 1000
+    },
+    {
+     "k": "monthly_deposit",
+     "l": "Monthly deposit",
+     "u": "$",
+     "v": 200
+    },
+    {
+     "k": "years",
+     "l": "Number of years",
+     "u": "",
+     "v": 10
+    },
+    {
+     "k": "annual_rate_percent",
+     "l": "Yearly interest rate",
+     "u": "%",
+     "v": 6
+    }
+   ],
+   "outputs": [
+    {
+     "k": "future_value",
+     "l": "Future value"
+    },
+    {
+     "k": "total_contributions",
+     "l": "You deposited"
+    },
+    {
+     "k": "total_interest",
+     "l": "Interest earned"
+    }
+   ],
+   "file": "savings-future-value-calculator.xlsx"
+  },
+  {
+   "id": "retirement-savings",
+   "group": "Money",
+   "title": "Retirement savings",
+   "q": "What might you retire with?",
+   "fields": [
+    {
+     "k": "current_savings",
+     "l": "Savings now",
+     "u": "$",
+     "v": 20000
+    },
+    {
+     "k": "monthly_contribution",
+     "l": "Monthly contribution",
+     "u": "$",
+     "v": 500
+    },
+    {
+     "k": "years",
+     "l": "Years until you retire",
+     "u": "",
+     "v": 25
+    },
+    {
+     "k": "annual_return_percent",
+     "l": "Expected yearly return",
+     "u": "%",
+     "v": 7
+    }
+   ],
+   "outputs": [
+    {
+     "k": "future_value",
+     "l": "Balance at retirement"
+    }
+   ],
+   "file": "retirement-savings-calculator.xlsx"
+  },
+  {
+   "id": "retirement-drawdown",
+   "group": "Money",
+   "title": "Retirement drawdown",
+   "q": "How long will it last?",
+   "fields": [
+    {
+     "k": "savings_balance",
+     "l": "Savings balance",
+     "u": "$",
+     "v": 600000
+    },
+    {
+     "k": "annual_withdrawal",
+     "l": "You withdraw each year",
+     "u": "$",
+     "v": 40000
+    },
+    {
+     "k": "annual_return_percent",
+     "l": "Expected yearly return",
+     "u": "%",
+     "v": 5
+    }
+   ],
+   "outputs": [
+    {
+     "k": "years",
+     "l": "Years it will last"
+    }
+   ],
+   "file": "retirement-drawdown-calculator.xlsx"
+  }
+ ],
+ "toolkits": [
+  {
+   "file": "cash-flow-forecast-toolkit.xlsx",
+   "title": "Cash flow forecast",
+   "text": "See short months before they arrive",
+   "list": [
+    "12 months, month by month",
+    "Low balance warnings in red",
+    "What if sheet and balance chart"
+   ]
+  },
+  {
+   "file": "profit-and-loss-toolkit.xlsx",
+   "title": "Profit and loss",
+   "text": "Your budget against what really happened",
+   "list": [
+    "Budget and actual sheets",
+    "Gross and net profit",
+    "Year to date differences"
+   ]
+  },
+  {
+   "file": "product-pricing-toolkit.xlsx",
+   "title": "Product pricing",
+   "text": "Price your whole list at once",
+   "list": [
+    "Suggests your price from cost and margin",
+    "One item or up to 200",
+    "Flags prices under target"
+   ]
+  },
+  {
+   "file": "break-even-toolkit.xlsx",
+   "title": "Break-even planner",
+   "text": "For more than one product",
+   "list": [
+    "Fixed costs list",
+    "Up to 20 products",
+    "What-if price and sales table"
+   ]
+  },
+  {
+   "file": "employee-cost-toolkit.xlsx",
+   "title": "Employee cost",
+   "text": "What your team really costs",
+   "list": [
+    "Hourly or salary, up to 50 people",
+    "Super, leave and WA payroll tax",
+    "True cost per hour"
+   ]
+  },
+  {
+   "file": "charge-out-rate-toolkit.xlsx",
+   "title": "Charge-out rate",
+   "text": "Set your hourly rate and quote jobs",
+   "list": [
+    "Billable hours from days and leave",
+    "Rate with profit and GST",
+    "Job quote sheet"
+   ]
+  },
+  {
+   "file": "start-up-budget-toolkit.xlsx",
+   "title": "Start-up budget",
+   "text": "Plan what opening will cost",
+   "list": [
+    "One off and monthly costs",
+    "Funding and shortfall",
+    "Totals by category"
+   ]
+  },
+  {
+   "file": "profit-improvement-toolkit.xlsx",
+   "title": "Profit improvement",
+   "text": "Test small changes before you make them",
+   "list": [
+    "Customers, sales and margin",
+    "Three scenarios side by side",
+    "Extra profit for each"
+   ]
+  },
+  {
+   "file": "loan-planner-toolkit.xlsx",
+   "title": "Loan repayment planner",
+   "text": "Month by month, with extra payments",
+   "list": [
+    "Schedule up to 30 years",
+    "Interest saved",
+    "Months saved"
+   ]
+  }
+ ]
+}

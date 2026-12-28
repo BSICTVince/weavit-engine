@@ -395,7 +395,8 @@ register_shutdown_function( function () {
 	if ( ! $e || ! in_array( $e['type'], array( E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR ), true ) ) {
 		return;
 	}
-	if ( false === strpos( (string) $e['file'], "eval()'d code" ) ) {
+	// Only code run by weavit_snippet_eval() in this file. Other tools (WP-CLI, for one) use eval too.
+	if ( false === strpos( (string) $e['file'], __FILE__ . '(' ) || false === strpos( (string) $e['file'], "eval()'d code" ) ) {
 		return;
 	}
 	$msg     = sprintf( 'Fatal error: %s (line %d)', $e['message'], $e['line'] );

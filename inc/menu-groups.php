@@ -91,6 +91,22 @@ function weavit_menu_groups() {
 		),
 	);
 
+	// Same screens as the Weavit Fields entry in the main admin menu.
+	if ( defined( 'WEAVIT_FIELDS_BUNDLED' ) ) {
+		$groups['fields'] = array(
+			'hub'      => 'edit.php?post_type=acf-field-group',
+			'label'    => 'Weavit Fields',
+			'children' => array(),
+			'items'    => array(
+				array( 'Field Groups', admin_url( 'edit.php?post_type=acf-field-group' ), 'edit.php?post_type=acf-field-group' ),
+				array( 'Post Types', admin_url( 'edit.php?post_type=acf-post-type' ), 'post_type=acf-post-type' ),
+				array( 'Taxonomies', admin_url( 'edit.php?post_type=acf-taxonomy' ), 'post_type=acf-taxonomy' ),
+				array( 'Options Pages', admin_url( 'edit.php?post_type=acf-ui-options-page' ), 'post_type=acf-ui-options-page' ),
+				array( 'Tools', admin_url( 'edit.php?post_type=acf-field-group&page=acf-tools' ), 'page=acf-tools' ),
+			),
+		);
+	}
+
 	if ( weavit_bk_active() ) {
 		$groups['bookkeeping'] = array(
 			'hub'      => 'weavit-bookkeeping',
@@ -109,6 +125,12 @@ add_action( 'admin_menu', function () {
 		add_submenu_page( 'weavit', 'Bookkeeping', 'Bookkeeping', 'edit_posts', 'weavit-bookkeeping', 'weavit_bk_render_page', 3 );
 	}
 }, 20 );
+
+add_action( 'admin_menu', function () {
+	if ( defined( 'WEAVIT_FIELDS_BUNDLED' ) && acf_get_setting( 'show_admin' ) ) {
+		add_submenu_page( 'weavit', 'Weavit Fields', 'Weavit Fields', acf_get_setting( 'capability' ), 'edit.php?post_type=acf-field-group', '', 4 );
+	}
+}, 21 );
 
 // Tag the entries so the CSS can fold them into each group's flyout, and give each hub its plain name.
 add_action( 'admin_menu', function () {

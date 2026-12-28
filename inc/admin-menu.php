@@ -167,6 +167,26 @@ function bootg_module_registry() {
 			'togglable'   => true,
 			'default'     => false,
 		),
+		'fields'         => array(
+			'label'       => 'Weavit Fields',
+			'description' => 'Custom fields for pages, posts and options, with repeaters and flexible content (parent blocks with child blocks inside). Adds a Weavit Fields menu with field groups, post types, taxonomies and options pages. Used by the BOTG GSAP theme. Stays off by itself if ACF is active. Off by default.',
+			'icon'        => 'dashicons-welcome-widgets-menus',
+			'togglable'   => true,
+			'default'     => false,
+		),
+		'classic-editor' => array(
+			'label'       => 'Classic Editor',
+			'description' => 'Edit pages and posts in the classic editor instead of the block editor. The Weavit fields (SEO, details) move to a box under the text. Nothing is converted, so you can switch back any time. Off by default.',
+			'icon'        => 'dashicons-edit-page',
+			'togglable'   => true,
+			'default'     => false,
+		),
+		'opening-hours'  => array(
+			'label'       => 'Opening Hours',
+			'description' => 'Weekly opening hours and closure periods (Christmas, Easter...) in Weavit > Opening Hours. Shows on the Contact page as a list plus a current-month calendar while a closure is coming up, and feeds opening hours and closures to the site schema. Closures switch themselves off once the business has reopened.',
+			'icon'        => 'dashicons-clock',
+			'togglable'   => true,
+		),
 		'newsletter-broadcast' => array(
 			'label'       => 'Newsletter Broadcast',
 			'description' => 'Emails every newsletter subscriber automatically when a new Blog post is published. Off by default — turning this on starts sending real emails to your subscriber list the moment a post goes live, so it needs a conscious opt-in, unlike every other module here.',
@@ -276,6 +296,17 @@ function weavit_starter_site_catalog() {
 			'theme'       => array(
 				'slug' => 'bookkeeping-on-the-go',
 				'repo' => 'BSICTVince/bookkeeping-on-the-go',
+			),
+			'steps'       => array(),
+		),
+		'botg-gsap' => array(
+			'id'          => 'botg-gsap',
+			'title'       => 'BOTG GSAP',
+			'description' => 'The redesigned Bookkeeping On The Go site: scrolling homepage, services, partners, team, guides, blog, new calculators and Clarity Check. Every section is edited with Weavit Fields.',
+			'preview_url' => home_url( '/' ),
+			'theme'       => array(
+				'slug' => 'botg-gsap',
+				'repo' => 'BSICTVince/botg_gsap_wp_theme',
 			),
 			'steps'       => array(),
 		),
