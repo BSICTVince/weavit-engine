@@ -96,13 +96,21 @@ Constants: `WEAVIT_ENGINE_VERSION`, `WEAVIT_ENGINE_DIR`, `WEAVIT_ENGINE_URI`. Ol
 
 Cards come from `weavit_starter_site_catalog()`. Import installs the theme from its newest GitHub tag (the repo needs at least one tag), switches to it, then runs the theme's steps one by one. A theme adds its steps with the filter `weavit_starter_sites` and runs them with `weavit_starter_site_run_step`. Every step must skip what already exists.
 
+Private repos: when `WEAVIT_GITHUB_TOKEN` is defined in `wp-config.php`, it is sent with requests to `https://api.github.com/repos/BSICTVince/` and nowhere else.
+
 ## 8. What a theme provides
 
 - `add_theme_support( 'weavit-engine' )`, and `'weavit-calculators-desk'` for the new calculators.
 - Templates for the post types it shows, menus, styles, and its starting content as JSON.
 - Its details through `bootg_default_options` and `weavit_seo_defaults`. Anything saved in Site Options wins.
 
-BOTG GSAP theme: `acf-json/` (field groups), `content/` (starting content), `content/starter/` (starter import), `inc/starter.php` (import steps), `inc/importer.php` (fills fields), `template-parts/sections/` (parent blocks), `template-parts/blocks/` (child blocks).
+BOTG GSAP theme: `acf-json/` (field groups), `content/` (starting content), `content/starter/` (starter import), `inc/starter.php` (import steps), `inc/importer.php` (fills fields), `template-parts/sections/` (parent blocks), `template-parts/blocks/` (child blocks), `inc/updates.php` (update notices from the theme repo's version tags, using the plugin's update checker).
+
+Per page code in that theme: `inc/page-code.php`, fields `page_css` and `page_js` (group `group_botg_css`), and `service_css`, `service_js` and so on in Theme options for list pages. Printed inline on that page only; JavaScript runs after GSAP and the theme scripts. An empty box falls back to `content/css/{page}.css` and `content/js/{page}.js`. Once a box is filled, theme updates do not change it. Editing needs the `edit_css` permission. Use `wp_slash()` when saving code with `update_field()`, or backslashes are lost.
+
+BOTG GSAP and Google Reviews: `botg_google_reviews()` in `inc/helpers.php` prints the `[weavit_google_reviews]` grid. The Client stories section shows typed stories first, then Google reviews, then published Testimonials. The Testimonials page shows Google reviews above the published Testimonials. With the module off or not connected, nothing from Google shows.
+
+BOTG GSAP homepage: the Clarity Check invitation is the `clarity_teaser` section.
 
 ## 9. Reference
 

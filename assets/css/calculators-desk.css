@@ -11,6 +11,7 @@
 .weavit-desk .calc-picker > p { margin:1rem 0 .5rem; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--magenta); }
 .weavit-desk .calc-picker > div { display:flex; flex-wrap:wrap; gap:.5rem; }
 .weavit-desk .calc-picker button { flex:1 1 11rem; max-width:17rem; text-align:left; display:grid; gap:.15rem; padding:.65rem .9rem; border:2px solid #e6dcee; border-radius:.9rem; background:#fff; cursor:pointer; color:var(--ink); transition:transform .2s, border-color .2s; }
+@media (max-width:480px) { .weavit-desk .calc-picker button { flex-basis:100%; max-width:none; } }
 .weavit-desk .calc-picker button:hover { transform:translateY(-2px); border-color:var(--magenta); }
 .weavit-desk .calc-picker button small { font-size:.75rem; color:#6b7280; }
 .weavit-desk .calc-picker button[aria-selected=true] { background:var(--purple); border-color:var(--purple); color:#fff; }
@@ -69,3 +70,4 @@
 .weavit-desk .calc-tape .step { display:block; }
 .weavit-desk .calc-tape .step span { display:block; font-weight:700; }
 .weavit-desk .calc-tape .step b { display:block; text-align:left; font-weight:400; }
+.weavit-desk .calc-desk ~ * > h2:first-child, .weavit-desk .calc-desk ~ h2 { margin-top:3.5rem; }
