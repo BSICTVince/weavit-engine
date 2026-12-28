@@ -33,9 +33,10 @@ Each feature is a module with an on/off switch. The list is `bootg_module_regist
 | Snippets | `snippets` | off | `inc/snippets.php` | PHP, HTML, CSS and JS snippets with conditions |
 | **Weavit Fields** | `fields` | off | `inc/fields-loader.php`, `inc/fields/` | Custom fields, flexible content, options pages (section 4) |
 | **Classic Editor** | `classic-editor` | off | `inc/classic-editor.php` | Classic editor instead of blocks (section 6) |
+| Opening Hours | `opening-hours` | on | `inc/opening-hours.php` | Weekly hours and closure periods |
 | Newsletter Broadcast | `newsletter-broadcast` | off | `inc/newsletter-broadcast.php` | Emails subscribers when a post goes live |
 
-Always there, no switch: Site Options (`inc/site-options.php`), Opening Hours (`inc/opening-hours.php`), Email Templates (`inc/email-templates.php`), Newsletter confirmation and Mailchimp (`inc/newsletter-confirm.php`, `inc/newsletter-mailchimp.php`), Starter Sites, updates.
+Always there, no switch: Site Options (`inc/site-options.php`), Email Templates (`inc/email-templates.php`), Newsletter confirmation and Mailchimp (`inc/newsletter-confirm.php`, `inc/newsletter-mailchimp.php`), Starter Sites, updates.
 
 **Rule for new modules:** anything visitors would notice starts off (`'default' => false`), so an update never changes a live site by itself. When Forms is off, `inc/module-stubs.php` supplies empty versions of its functions so themes do not crash.
 

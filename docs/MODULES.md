@@ -28,6 +28,7 @@ something a live site uses. Modules that change what the public or outside tools
 | **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (PHP, HTML, CSS, JS and Conditions). See below |
 | **Weavit Fields** | off | Custom fields with repeaters and flexible content, like ACF PRO. Menu: Weavit > Weavit Fields. Stands aside if ACF is active. See `TECHNICAL.md` |
 | **Classic Editor** | off | Classic editor instead of the block editor. The Weavit fields move to a box under the text |
+| **Opening Hours** | on | Weekly opening hours and closure periods, in Weavit > Opening Hours |
 | **AI Bridge** | off (on if the site already had AI Bridge connections) | AI tools can read and edit the site (below) |
 
 ## Draft Preview Links (`inc/public-preview.php`, since 0.1.60)
