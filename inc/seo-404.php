@@ -88,7 +88,11 @@ add_action( 'template_redirect', function () {
 	) );
 
 	if ( 1 === wp_rand( 1, 40 ) ) { // Occasionally trim to the newest 1,000.
-		$wpdb->query( "DELETE FROM {$table} WHERE id NOT IN (SELECT id FROM (SELECT id FROM {$table} ORDER BY last_seen DESC LIMIT 1000) AS keep_rows)" ); // phpcs:ignore WordPress.DB
+		// Read the cutoff first, then delete: one combined query locked the whole table and clashed with other visits.
+		$cutoff = $wpdb->get_var( "SELECT last_seen FROM {$table} ORDER BY last_seen DESC LIMIT 1 OFFSET 999" ); // phpcs:ignore WordPress.DB
+		if ( $cutoff ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE last_seen < %s", $cutoff ) ); // phpcs:ignore WordPress.DB
+		}
 	}
 }, 99 );
 
