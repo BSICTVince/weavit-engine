@@ -1,6 +1,6 @@
 # Weavit Engine: technical documentation
 
-Version 0.1.76 (28 December 2026). Update this file whenever a module, hook, shortcode, option or starter site is added or changed.
+Version 0.1.77 (2 January 2027). Update this file whenever a module, hook, shortcode, option or starter site is added or changed.
 How to use and set up each module: see `MODULES.md`. This file covers what exists and how it is put together.
 
 ## 1. What it is
@@ -28,7 +28,7 @@ Each feature is a module with an on/off switch. The list is `bootg_module_regist
 | SEO Suite | `seo-suite` | off | `inc/seo-suite.php`, `seo-schema`, `seo-llms`, `seo-indexnow`, `seo-404`, `seo-analyser` | Titles, share cards, schema, sitemap, llms.txt, IndexNow, 404 monitor, analyser |
 | Draft Preview Links | `public-preview` | off | `inc/public-preview.php` | 24-hour links to drafts |
 | AI Bridge | `ai-bridge` | off (on if already used) | `inc/ai-bridge/` | Lets AI tools read and edit the site with revocable access |
-| Google Reviews | `google-reviews` | off | `inc/google-reviews.php` | Live rating and up to 5 reviews |
+| Google Reviews | `google-reviews` | off | `inc/google-reviews.php`, `inc/google-reviews-admin.php`, `assets/*/greviews-admin.*` | Review widgets with shortcodes, reviews by hand or from Google, overview, weekly check |
 | Analytics | `analytics` | off | `inc/analytics.php` | Google Tag Manager and form success events |
 | Snippets | `snippets` | off | `inc/snippets.php` | PHP, HTML, CSS and JS snippets with conditions |
 | **Weavit Fields** | `fields` | off | `inc/fields-loader.php`, `inc/fields/` | Custom fields, flexible content, options pages (section 4) |

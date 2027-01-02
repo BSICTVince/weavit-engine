@@ -22,7 +22,7 @@ something a live site uses. Modules that change what the public or outside tools
 | Image Optimizer | off | Big JPG/PNG served as resized WebP |
 | SEO Suite | off | Titles, share cards, schema, sitemap, 404 monitor, analyser |
 | Newsletter Broadcast | off | Emails subscribers when a blog post is published |
-| **Google Reviews** | off | Google rating, review count and up to 5 reviews live from the Places API; `[weavit_google_reviews]` and `weavit_google_reviews()` (below) |
+| **Google Reviews** | off | Google rating and reviews in reusable widgets, from reviews added by hand and/or the Places API; `[weavit_google_reviews id="1"]` and `weavit_google_reviews()` (below) |
 | **Analytics** | off | Google Tag Manager container (Weavit > Analytics), `weavitTrack()` helper, and a `form_submit_success` event (form_id, form_name) after every successful form. Skips local/staging sites and signed-in editors |
 | **Draft Preview Links** | off | 24-hour public links for drafts (below) |
 | **Snippets** | off | Add PHP snippets from Weavit > Snippets instead of a separate snippets plugin (PHP, HTML, CSS, JS and Conditions). See below |
@@ -68,13 +68,19 @@ something a live site uses. Modules that change what the public or outside tools
   `$parent = 'weavit'` menu in `class-aib-admin.php`, and the Weavit Engine paths in the two self-protection checks in
   `class-aib-abilities.php`.
 
-## Google Reviews (`inc/google-reviews.php`, since 0.1.63)
+## Google Reviews (`inc/google-reviews.php`, `inc/google-reviews-admin.php`)
 
-- Weavit > Google Reviews: Place ID, Google API key (Places API (New) enabled, key restricted to the server IP), refresh hours, minimum stars. Saving also tests the connection.
-- Google returns at most 5 reviews and asks that review text is not stored. It is held in a transient for the refresh time (1 to 24 hours, default 6), never saved in the database. A failed call is remembered for 10 minutes.
+- Weavit > Google Reviews has three tabs: Overview (figures), Widgets (list and live builder) and Reviews (add, edit, hide, delete). Connect Reviews opens the ways to add them.
+- Two sources, used together: reviews added by hand (option `weavit_google_reviews_manual`, no Google connection) and the Places API. The same person's API review replaces the copy added by hand.
+- Widgets: `[weavit_google_reviews id="1"]`. Stored in `weavit_google_reviews_widgets`; ids are never used twice. Values typed in the shortcode win over the saved ones. Tag, badge, rating template and flash can show on every page.
+- `weavit_greviews_schema()` drives the builder panel, the preview and what may be saved. Add a setting there and in `weavit_greviews_defaults()`; a default must keep old shortcodes looking the same.
+- Weekly check (`weavit_greviews_weekly`): asks Google again and brings in new reviews saved by the Trustindex plugin, when either is connected.
+- No review stars markup (schema) on purpose: Google does not allow a business to mark up its own reviews for stars in search.
+- Google API key panel: Place ID, Google API key (Places API (New) enabled, key restricted to the server IP), refresh hours, minimum stars. Saving also tests the connection.
+- Google returns at most 5 reviews and asks that review text is not stored. It is held in a transient for the refresh time (1 to 24 hours, default 6), never saved in the database (so it cannot be kept for a week). A failed call is remembered for 10 minutes.
 - Theme use: `weavit_google_reviews()` returns `name, rating, count, maps_url, write_url, reviews[]` or `false`. `weavit_google_reviews_list($limit, $min_rating)` returns filtered cards. Render nothing when it returns false.
 - Every card must show the author name and link back to Google.
-- Need all reviews, not 5? That needs the Business Profile API (access approval from Google); not built.
+- Need all reviews, not 5? That needs the Business Profile API (access approval from Google); not built. The Create sign-in link panel says so.
 
 Starter sites: Bookkeeping On The Go (`bootg`), BOTG GSAP (`botg-gsap`) and About Business Bookkeeping (`abb`) share this one plugin. Each is a catalog entry in `weavit_starter_site_catalog()` (admin-menu.php) plus a theme that adds its steps through `weavit_starter_sites`.
 

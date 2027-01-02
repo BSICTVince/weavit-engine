@@ -148,7 +148,7 @@ function bootg_module_registry() {
 		),
 		'google-reviews' => array(
 			'label'       => 'Google Reviews',
-			'description' => 'Shows your Google rating, review count and up to 5 reviews live from Google (Places API), with a shortcode and a function for themes. Replaces Trustindex style plugins. Needs a Place ID and a Google API key. Off by default.',
+			'description' => 'Shows your Google rating and reviews in reusable widgets, each with its own shortcode. Add reviews by hand with no Google connection, or use a Google API key for the live score and up to 5 reviews. Replaces Trustindex style plugins. Off by default.',
 			'icon'        => 'dashicons-star-filled',
 			'togglable'   => true,
 			'default'     => false,
